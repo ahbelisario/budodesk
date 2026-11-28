@@ -71,7 +71,7 @@ account.post('/password/reset', limiter, validate({
 // Página de inicio de sesión de un dojo: marca, colores, si acepta registros
 account.get('/dojos/:slug', validate({ params: z.object({ slug: z.string().max(60) }) }), async (req, res) => {
   const d = await one(pool,
-    `SELECT id, slug, name, short_name, logo_url, color_primary, color_secondary, color_accent, language,
+    `SELECT id, slug, name, short_name, logo_url, color_primary, color_secondary, color_accent, color_bg, color_text, color_nav, color_nav_text, language,
             self_registration, privacy_version, phone, email, website, city, state, facebook_url, instagram_url, tiktok_url,
             status = 'expired' AS read_only
        FROM dojos WHERE slug = :slug AND status IN ('trial','active','expired')`, { slug: req.valid.params.slug });

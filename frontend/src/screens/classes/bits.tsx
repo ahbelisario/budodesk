@@ -70,7 +70,7 @@ export function DayToggles({ value, onChange }: { value: string[]; onChange: (v:
             onPress={() => onChange(on ? value.filter((x) => x !== d) : days.filter((x) => x === d || value.includes(x)))}
             style={{ width: 52, height: 40, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center',
               borderColor: on ? palette.ink : palette.line, backgroundColor: on ? palette.ink : palette.surface }}>
-            <Text variant="smallStrong" color={on ? '#FFFFFF' : palette.ink}>{ct(`day_${d}`)}</Text>
+            <Text variant="smallStrong" color={on ? palette.inkOnDark : palette.ink}>{ct(`day_${d}`)}</Text>
           </Pressable>
         );
       })}

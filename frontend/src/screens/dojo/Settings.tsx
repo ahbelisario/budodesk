@@ -13,10 +13,12 @@ import { Badge, Button, Card, Divider, EmptyState, Field, Icon, IconButton, Load
 import { Dialog } from '../../ui/Dialog';
 import { FormGrid, Select, SwitchRow, Tabs } from '../../ui/forms';
 import { palette, radius, space } from '../../theme/tokens';
-import { onColor } from '../../theme/tokens';
+import { onColor, themePalette } from '../../theme/tokens';
+import { ColorPicker } from '../../ui/ColorPicker';
+import { useIsWide } from '../../navigation/AppShell';
 import { t, useLanguage } from '../../i18n';
 import { dateTimeShort, money } from '../../utils/format';
-import { ColorField, isHex } from '../ranks/bits';
+import { isHex } from '../ranks/bits';
 import { dt } from './Announcements';
 import { OnlinePayments } from './OnlinePayments';
 
@@ -120,12 +122,60 @@ function GeneralTab({ base, onSaved }: { base: DojoSettings; onSaved: (d: DojoSe
 }
 
 // ---------------------------------------------------------------------------
+const DEF = themePalette({});
+
+/** Vista previa en miniatura: menú, fondo, tarjeta, texto y botón con los colores elegidos (sin guardar) */
+function ThemePreview({ p, primary, name, logo }: { p: ReturnType<typeof themePalette>; primary: string; name: string; logo: string | null }) {
+  const wide = useIsWide();
+  const item = (label: string, active?: boolean) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 6, backgroundColor: active ? p.navRaised : 'transparent' }}>
+      <View style={{ width: 3, height: 12, borderRadius: 2, backgroundColor: active ? primary : 'transparent' }} />
+      <Text variant="small" color={active ? p.navText : p.navMuted}>{label}</Text>
+    </View>
+  );
+  const mark = logo
+    ? <Image source={{ uri: logo }} style={{ width: 26, height: 26, borderRadius: 6 }} resizeMode="contain" />
+    : <View style={{ width: 26, height: 26, borderRadius: 6, backgroundColor: primary, alignItems: 'center', justifyContent: 'center' }}><Text variant="smallStrong" color={onColor(primary)}>{name.slice(0, 1).toUpperCase()}</Text></View>;
+  return (
+    <View style={{ flexDirection: wide ? 'row' : 'column', borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: palette.line, minHeight: 220 }}>
+      <View style={{ backgroundColor: p.nav, padding: space.sm, gap: 4, width: wide ? 180 : undefined }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingBottom: 6 }}>
+          {mark}
+          <Text variant="smallStrong" color={p.navText} numberOfLines={1} style={{ flex: 1 }}>{name}</Text>
+        </View>
+        {wide ? <>{item(t('nav.home'), true)}{item(t('nav.members'))}{item(t('nav.classes'))}</> : null}
+      </View>
+      <View style={{ flex: 1, backgroundColor: p.paper, padding: space.md, gap: space.sm }}>
+        <Text variant="heading" color={p.ink}>{dt('c_sampleTitle')}</Text>
+        <Text variant="small" color={p.ink2}>{dt('c_sampleText')}</Text>
+        <View style={{ backgroundColor: p.surface, borderRadius: radius.md, borderWidth: 1, borderColor: p.line, padding: space.sm, gap: 6 }}>
+          <Text variant="bodyStrong" color={p.ink}>{dt('c_sampleCard')}</Text>
+          <Text variant="small" color={p.ink2}>{dt('c_sampleCardText')}</Text>
+          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <View style={{ backgroundColor: primary, borderRadius: radius.pill, paddingHorizontal: 14, height: 32, justifyContent: 'center' }}>
+              <Text variant="smallStrong" color={onColor(primary)}>{dt('previewButton')}</Text>
+            </View>
+            <View style={{ backgroundColor: p.ink, borderRadius: radius.pill, paddingHorizontal: 12, height: 28, justifyContent: 'center' }}>
+              <Text variant="caption" color={p.inkOnDark}>{dt('c_sampleChip')}</Text>
+            </View>
+            <View style={{ backgroundColor: p.successBg, borderRadius: radius.pill, paddingHorizontal: 10, height: 24, justifyContent: 'center' }}>
+              <Text variant="caption" color={p.success}>{t('members.st_active')}</Text>
+            </View>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 function LookTab({ base, onSaved }: { base: DojoSettings; onSaved: (d: DojoSettings) => void }) {
   const f = useSettingsForm(base);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<Msg>(null);
   const [logo, setLogo] = useState(base.logo_url);
   const [uploading, setUploading] = useState(false);
   const primary = isHex(f.v.color_primary) ? f.v.color_primary! : '#B71C1C';
+  const okc = (x: string | null | undefined) => (isHex(x) ? x : null);
+  const preview = themePalette({ bg: okc(f.v.color_bg), text: okc(f.v.color_text), nav: okc(f.v.color_nav), navText: okc(f.v.color_nav_text) });
 
   async function pickLogo() {
     setMsg(null);
@@ -141,7 +191,7 @@ function LookTab({ base, onSaved }: { base: DojoSettings; onSaved: (d: DojoSetti
     } catch (e) { setMsg({ tone: 'danger', text: errorMessage(e) }); } finally { setUploading(false); }
   }
   async function save() {
-    for (const k of ['color_primary', 'color_secondary', 'color_accent'] as const) {
+    for (const k of ['color_primary', 'color_bg', 'color_text', 'color_nav', 'color_nav_text'] as const) {
       if (f.v[k] && !isHex(f.v[k])) { setMsg({ tone: 'danger', text: t('ranks.f_colorHint') }); return; }
     }
     const body = f.diff();
@@ -166,23 +216,38 @@ function LookTab({ base, onSaved }: { base: DojoSettings; onSaved: (d: DojoSetti
           </View>
         </View>
       </Card>
-      <Card style={{ gap: space.md }}>
+      <Card style={{ gap: space.lg }}>
         <Text variant="bodyStrong">{dt('colors')}</Text>
-        <Text variant="small" color={palette.ink2}>{dt('colorsHint')}</Text>
+        <ColorPicker label={dt('c_primary')} hint={dt('c_primaryHint')} value={f.v.color_primary ?? null}
+          onChange={(x) => f.set('color_primary')(x ?? '')} />
+        <Divider />
+        <Text variant="bodyStrong">{dt('c_navTitle')}</Text>
+        <Text variant="small" color={palette.ink2} style={{ marginTop: -space.sm }}>{dt('c_navHint')}</Text>
         <FormGrid>
-          <ColorField label={dt('f_primary')} value={f.v.color_primary ?? null} onChange={(x) => f.set('color_primary')(x)} />
-          <ColorField label={dt('f_secondary')} value={f.v.color_secondary ?? null} onChange={(x) => f.set('color_secondary')(x)} allowEmpty />
+          <ColorPicker label={dt('c_navBg')} value={f.v.color_nav ?? null} autoValue={DEF.nav} autoLabel={dt('colorDefault')}
+            onChange={(x) => f.set('color_nav')(x)} />
+          <ColorPicker label={dt('c_navText')} value={f.v.color_nav_text ?? null} autoValue={preview.navText}
+            against={preview.nav} onChange={(x) => f.set('color_nav_text')(x)} />
         </FormGrid>
-        <View style={{ gap: space.xs }}>
-          <Text variant="caption" color={palette.ink2}>{dt('preview')}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
-            <View style={{ backgroundColor: primary, borderRadius: radius.pill, paddingHorizontal: 18, height: 40, justifyContent: 'center' }}>
-              <Text variant="bodyStrong" color={onColor(primary)}>{dt('previewButton')}</Text>
-            </View>
-            <View style={{ borderBottomWidth: 2, borderBottomColor: primary, paddingBottom: 4 }}><Text variant="bodyStrong">{t('nav.classes')}</Text></View>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: primary }} />
-          </View>
+        <Divider />
+        <Text variant="bodyStrong">{dt('c_bgTitle')}</Text>
+        <Text variant="small" color={palette.ink2} style={{ marginTop: -space.sm }}>{dt('c_bgHint')}</Text>
+        <FormGrid>
+          <ColorPicker label={dt('c_bg')} value={f.v.color_bg ?? null} autoValue={DEF.paper} autoLabel={dt('colorDefault')}
+            onChange={(x) => f.set('color_bg')(x)} />
+          <ColorPicker label={dt('c_text')} value={f.v.color_text ?? null} autoValue={preview.ink}
+            against={preview.surface} onChange={(x) => f.set('color_text')(x)} />
+        </FormGrid>
+        <View style={{ flexDirection: 'row' }}>
+          <Button label={dt('c_reset')} size="sm" variant="ghost" icon="rotate-ccw" onPress={() => {
+            f.set('color_bg')(null); f.set('color_text')(null); f.set('color_nav')(null); f.set('color_nav_text')(null);
+          }} />
         </View>
+      </Card>
+      <Card style={{ gap: space.sm }}>
+        <Text variant="bodyStrong">{dt('preview')}</Text>
+        <Text variant="small" color={palette.ink2}>{dt('c_previewHint')}</Text>
+        <ThemePreview p={preview} primary={primary} name={base.short_name ?? base.name} logo={logoSrc} />
       </Card>
       <SaveBar busy={busy} msg={msg} onSave={save} />
     </View>

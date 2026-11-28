@@ -46,12 +46,12 @@ function SidebarItem({ item, active, onPress, badge }: { item: NavItem; active: 
       onPress={onPress}
       style={({ hovered, pressed }: any) => ({
         flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.sm,
-        backgroundColor: active ? palette.darkRaised : hovered || pressed ? '#242422' : 'transparent',
+        backgroundColor: active ? palette.navRaised : hovered || pressed ? palette.navHover : 'transparent',
       })}
     >
       <View style={{ width: 4, height: 18, borderRadius: 2, backgroundColor: active ? accent : 'transparent' }} />
-      <Icon name={item.icon} size={18} color={active ? '#FFFFFF' : '#D6D2C7'} />
-      <Text variant={active ? 'bodyStrong' : 'body'} color={active ? '#FFFFFF' : '#D6D2C7'} style={{ flex: 1 }}>{t(item.label)}</Text>
+      <Icon name={item.icon} size={18} color={active ? palette.navText : palette.navMuted} />
+      <Text variant={active ? 'bodyStrong' : 'body'} color={active ? palette.navText : palette.navMuted} style={{ flex: 1 }}>{t(item.label)}</Text>
       {badge ? (
         <View style={{ backgroundColor: accent, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
           <Text variant="caption" color={onAccent}>{badge}</Text>
@@ -68,18 +68,18 @@ function MobileTopBar() {
   const insets = useSafeAreaInsets();
   const canSwitch = dojos.length > 1 || !!dojo?.support;
   return (
-    <View style={{ backgroundColor: palette.ink, paddingTop: insets.top, paddingHorizontal: space.lg }}>
+    <View style={{ backgroundColor: palette.nav, paddingTop: insets.top, paddingHorizontal: space.lg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 52 }}>
         <Pressable accessibilityRole="link" accessibilityLabel={t('nav.home')} onPress={() => router.push('/' as never)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
           <DojoMark size={32} />
-          <Text variant="bodyStrong" color="#FFFFFF" numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: 16, flexShrink: 1 }}>
+          <Text variant="bodyStrong" color={palette.navText} numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: 16, flexShrink: 1 }}>
             {dojo?.short_name || dojo?.name || 'BudoDesk'}
           </Text>
         </Pressable>
         {canSwitch ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/choose-dojo')} hitSlop={8}>
-            <Text variant="caption" color={palette.mutedOnDark}>{t('nav.switchDojo')}</Text>
+            <Text variant="caption" color={palette.navSubtle}>{t('nav.switchDojo')}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -97,14 +97,14 @@ function Sidebar() {
   const mainRole = roles.includes('owner') ? 'owner' : roles.includes('admin') ? 'admin' : roles[0];
 
   return (
-    <View style={{ width: 248, backgroundColor: palette.ink, paddingVertical: space.lg, paddingHorizontal: space.md, gap: space.lg }}>
+    <View style={{ width: 248, backgroundColor: palette.nav, paddingVertical: space.lg, paddingHorizontal: space.md, gap: space.lg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8 }}>
         <DojoMark />
         <View style={{ flex: 1 }}>
-          <Text variant="bodyStrong" color="#FFFFFF" numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: 16 }}>{dojo?.short_name || dojo?.name}</Text>
+          <Text variant="bodyStrong" color={palette.navText} numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: 16 }}>{dojo?.short_name || dojo?.name}</Text>
           {dojos.length > 1 || dojo?.support ? (
             <Pressable accessibilityRole="button" onPress={() => router.push('/choose-dojo')}>
-              <Text variant="caption" color={palette.mutedOnDark}>{t('nav.switchDojo')}</Text>
+              <Text variant="caption" color={palette.navSubtle}>{t('nav.switchDojo')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -114,7 +114,7 @@ function Sidebar() {
           <SidebarItem key={item.key} item={item} active={isActive(pathname, item.href)} onPress={() => router.push(item.href as any)} />
         ))}
       </ScrollView>
-      <View style={{ borderTopWidth: 1, borderTopColor: palette.darkLine, paddingTop: space.md, gap: 2 }}>
+      <View style={{ borderTopWidth: 1, borderTopColor: palette.navLine, paddingTop: space.md, gap: 2 }}>
         {bottom.map((item) => (
           <SidebarItem key={item.key} item={item} active={isActive(pathname, item.href)} onPress={() => router.push(item.href as any)} />
         ))}
@@ -122,11 +122,11 @@ function Sidebar() {
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10 }}>
           <Avatar name={user ? fullName(user) : '?'} photoUrl={user?.photo_url} size={32} />
           <View style={{ flex: 1 }}>
-            <Text variant="smallStrong" color="#FFFFFF" numberOfLines={1}>{user ? fullName(user) : ''}</Text>
-            <Text variant="caption" color={palette.mutedOnDark}>{mainRole ? t(`roles.${mainRole}`) : ''}</Text>
+            <Text variant="smallStrong" color={palette.navText} numberOfLines={1}>{user ? fullName(user) : ''}</Text>
+            <Text variant="caption" color={palette.navSubtle}>{mainRole ? t(`roles.${mainRole}`) : ''}</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={t('auth.signOut')} onPress={logout} hitSlop={8}>
-            <Icon name="log-out" size={18} color={palette.mutedOnDark} />
+            <Icon name="log-out" size={18} color={palette.navSubtle} />
           </Pressable>
         </Pressable>
       </View>

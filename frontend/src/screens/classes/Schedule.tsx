@@ -223,9 +223,9 @@ export function Schedule() {
                 <Pressable key={d} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={dayLong(d)} onPress={() => setDay(d)}
                   style={{ flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: radius.md, borderWidth: 1,
                     borderColor: on ? palette.ink : d === today ? accent : palette.line, backgroundColor: on ? palette.ink : palette.surface }}>
-                  <Text variant="caption" color={on ? '#FFFFFF' : palette.ink2}>{weekdayShort(d)}</Text>
-                  <Text variant="bodyStrong" color={on ? '#FFFFFF' : palette.ink}>{parseYmd(d).getDate()}</Text>
-                  <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 2, backgroundColor: n ? (on ? '#FFFFFF' : accent) : 'transparent' }} />
+                  <Text variant="caption" color={on ? palette.inkOnDark : palette.ink2}>{weekdayShort(d)}</Text>
+                  <Text variant="bodyStrong" color={on ? palette.inkOnDark : palette.ink}>{parseYmd(d).getDate()}</Text>
+                  <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 2, backgroundColor: n ? (on ? palette.inkOnDark : accent) : 'transparent' }} />
                 </Pressable>
               );
             })}

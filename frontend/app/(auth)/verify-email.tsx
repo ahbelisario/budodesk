@@ -22,7 +22,7 @@ export default function VerifyEmail() {
   }, [params.token]);
 
   return (
-    <ThemeProvider accent={dojo?.color_primary}>
+    <ThemeProvider accent={dojo?.color_primary} dojo={dojo}>
       <AuthLayout dojo={dojo}>
         {state === 'working' ? <Loading label={t('auth.verifyTitle')} /> : state === 'ok' ? (
           <Notice tone="success" title={t('auth.verifyOk')}>{t('auth.verifyPending')}</Notice>

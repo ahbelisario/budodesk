@@ -17,7 +17,7 @@ function ThemedApp() {
   const { dojo } = useSession();
   useLanguage(); // re-render al cambiar idioma
   return (
-    <ThemeProvider accent={dojo?.color_primary}>
+    <ThemeProvider accent={dojo?.color_primary} dojo={dojo}>
       <StatusBar style="dark" />
       <Slot />
     </ThemeProvider>

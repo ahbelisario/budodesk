@@ -38,7 +38,7 @@ export function SetPasswordForm({ mode }: { mode: 'reset' | 'set' }) {
   }
 
   return (
-    <ThemeProvider accent={dojo?.color_primary}>
+    <ThemeProvider accent={dojo?.color_primary} dojo={dojo}>
       <AuthLayout dojo={dojo}>
         <View style={{ gap: 6 }}>
           <Text variant="title" accessibilityRole="header">{mode === 'set' ? t('auth.setTitle') : t('auth.resetTitle')}</Text>

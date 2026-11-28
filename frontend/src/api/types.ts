@@ -11,6 +11,7 @@ export type DojoSummary = {
   logo_url: string | null;
   color_primary: string | null;
   color_secondary: string | null;
+  color_bg?: string | null; color_text?: string | null; color_nav?: string | null; color_nav_text?: string | null;
   color_accent: string | null;
   roles: Role[];
   /** Superadmin dentro de un dojo del que no es miembro */
@@ -53,6 +54,7 @@ export type PublicDojo = {
   short_name: string | null;
   logo_url: string | null;
   color_primary: string | null;
+  color_bg?: string | null; color_text?: string | null; color_nav?: string | null; color_nav_text?: string | null;
   language: 'es' | 'en';
   self_registration: 'closed' | 'approval' | 'open';
   privacy_version: string | null;

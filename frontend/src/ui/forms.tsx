@@ -223,7 +223,7 @@ export function FilterChips<K extends string>({ options, value, onChange, label 
           <Pressable key={o.key} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
             style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center',
               borderColor: on ? palette.ink : palette.line, backgroundColor: on ? palette.ink : palette.surface }}>
-            <Text variant="smallStrong" color={on ? '#FFFFFF' : palette.ink}>{o.label}</Text>
+            <Text variant="smallStrong" color={on ? palette.inkOnDark : palette.ink}>{o.label}</Text>
           </Pressable>
         );
       })}

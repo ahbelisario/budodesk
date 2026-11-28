@@ -37,7 +37,7 @@ function SeriesCard({ s, onEdit, onEnd }: { s: Series; onEdit: () => void; onEnd
           return (
             <View key={d} style={{ paddingHorizontal: 8, height: 26, borderRadius: radius.sm, justifyContent: 'center',
               backgroundColor: on ? palette.ink : 'transparent', borderWidth: 1, borderColor: on ? palette.ink : palette.lineSoft }}>
-              <Text variant="caption" color={on ? '#FFFFFF' : palette.ink3}>{ct(`day_${d}`)}</Text>
+              <Text variant="caption" color={on ? palette.inkOnDark : palette.ink3}>{ct(`day_${d}`)}</Text>
             </View>
           );
         })}

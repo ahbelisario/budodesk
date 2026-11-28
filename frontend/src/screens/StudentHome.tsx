@@ -49,7 +49,7 @@ export function ViewAs() {
           <Pressable key={p.id} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setActingUser(p.id)}
             style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center',
               borderColor: on ? palette.ink : palette.line, backgroundColor: on ? palette.ink : palette.surface }}>
-            <Text variant="smallStrong" color={on ? '#FFFFFF' : palette.ink}>{p.label}</Text>
+            <Text variant="smallStrong" color={on ? palette.inkOnDark : palette.ink}>{p.label}</Text>
           </Pressable>
         );
       })}
@@ -65,7 +65,7 @@ function Metric({ label, value, pct, ok }: { label: string; value: string; pct: 
     <View style={{ flex: 1, gap: 6, minWidth: 0 }}>
       <Text variant="caption" color={palette.mutedOnDark}>{label}</Text>
       <Text variant="bodyStrong" color="#FFFFFF">{value}</Text>
-      <ProgressBar value={pct / 100} color={ok ? '#86EFAC' : '#FFFFFF'} track={palette.darkLine} height={5} label={label} />
+      <ProgressBar value={pct / 100} color={ok ? '#86EFAC' : palette.inkOnDark} track={palette.darkLine} height={5} label={label} />
     </View>
   );
 }

@@ -41,7 +41,7 @@ type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
 export function Button({ label, variant = 'primary', size = 'md', icon, loading, fullWidth, disabled, style, ...rest }: ButtonProps) {
   const { accent, onAccent } = useTheme();
   const bg = { primary: accent, dark: palette.ink, secondary: palette.surface, ghost: 'transparent', danger: palette.surface }[variant];
-  const fg = { primary: onAccent, dark: '#FFFFFF', secondary: palette.ink, ghost: palette.ink, danger: palette.danger }[variant];
+  const fg = { primary: onAccent, dark: palette.inkOnDark, secondary: palette.ink, ghost: palette.ink, danger: palette.danger }[variant];
   const border = { primary: accent, dark: palette.ink, secondary: palette.ink, ghost: 'transparent', danger: palette.line }[variant];
   const h = size === 'md' ? 44 : 36;
   const off = disabled || loading;
@@ -165,7 +165,7 @@ export function Avatar({ name, photoUrl, size = 40 }: { name: string; photoUrl?:
     <Image source={{ uri }} accessibilityLabel={name} style={{ width: size, height: size, borderRadius: size }} contentFit="cover" />
   ) : (
     <View accessibilityLabel={name} style={{ width: size, height: size, borderRadius: size, backgroundColor: '#E9E5DA', alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontFamily: fonts.display, fontSize: size * 0.36 }} color={palette.ink2}>{initials || '?'}</Text>
+      <Text style={{ fontFamily: fonts.display, fontSize: size * 0.36 }} color="#4A4A45">{initials || '?'}</Text>
     </View>
   );
 }

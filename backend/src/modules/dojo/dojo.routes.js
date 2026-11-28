@@ -33,7 +33,7 @@ dojo.use(authenticate, requireDojo);
 
 const PUBLIC_COLS = `id, slug, name, short_name, logo_url, phone, email, website, address_line1, address_line2, city, state,
   postal_code, country_code, facebook_url, instagram_url, tiktok_url, currency, timezone, language,
-  color_primary, color_secondary, color_accent, booking_cancel_hours, booking_window_days, require_membership_to_book`;
+  color_primary, color_secondary, color_accent, color_bg, color_text, color_nav, color_nav_text, booking_cancel_hours, booking_window_days, require_membership_to_book`;
 const ADMIN_COLS = `${PUBLIC_COLS}, legal_name, tax_id, self_registration, privacy_policy, privacy_version, terms_conditions,
   plan, status, trial_ends_at, created_at`;
 
@@ -48,6 +48,8 @@ const settingsFields = {
   timezone: z.string().trim().max(50).refine((tz) => { try { Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; } }, 'Zona horaria inválida').optional(),
   language: z.enum(['es', 'en']).optional(),
   color_primary: hex.optional(), color_secondary: hex.optional(), color_accent: hex.optional(),
+  // null = automático / por defecto
+  color_bg: hex.nullable().optional(), color_text: hex.nullable().optional(), color_nav: hex.nullable().optional(), color_nav_text: hex.nullable().optional(),
   booking_cancel_hours: z.coerce.number().int().min(0).max(168).optional(),
   booking_window_days: z.coerce.number().int().min(1).max(180).optional(),
   require_membership_to_book: z.boolean().optional(),

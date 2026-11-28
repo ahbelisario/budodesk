@@ -17,6 +17,7 @@ export type DojoSettings = {
   address_line1: string | null; address_line2: string | null; city: string | null; state: string | null; postal_code: string | null; country_code: string | null;
   facebook_url: string | null; instagram_url: string | null; tiktok_url: string | null; currency: string; timezone: string; language: 'es' | 'en';
   color_primary: string | null; color_secondary: string | null; color_accent: string | null;
+  color_bg: string | null; color_text: string | null; color_nav: string | null; color_nav_text: string | null;
   booking_cancel_hours: number; booking_window_days: number; require_membership_to_book: number;
   legal_name: string | null; tax_id: string | null; self_registration: 'closed' | 'approval' | 'open';
   privacy_policy: string | null; privacy_version: string | null; terms_conditions: string | null; plan: string; status: string; trial_ends_at: string | null;

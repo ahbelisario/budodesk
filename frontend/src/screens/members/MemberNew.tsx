@@ -39,7 +39,7 @@ export function RoleToggles({ value, onChange, allowed }: { value: Role[]; onCha
             style={{ height: 36, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6,
               borderColor: on ? palette.ink : palette.line, backgroundColor: on ? palette.ink : palette.surface }}>
             {on ? <Icon name="check" size={14} color="#FFFFFF" /> : null}
-            <Text variant="smallStrong" color={on ? '#FFFFFF' : palette.ink}>{t(`roles.${r}`)}</Text>
+            <Text variant="smallStrong" color={on ? palette.inkOnDark : palette.ink}>{t(`roles.${r}`)}</Text>
           </Pressable>
         );
       })}
