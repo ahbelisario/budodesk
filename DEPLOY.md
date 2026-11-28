@@ -284,8 +284,8 @@ por omisión).
   registro comodín `*.budodesk.com` y un certificado que lo cubra. nginx ya
   acepta cualquier nombre (`server_name _`).
 - **Correo de contacto:** los avisos de fin de prueba y el aviso de solo
-  lectura dicen a quién escribir para contratar. Ponlo en el `.env` con
-  `SUPPORT_EMAIL=contacto@budodesk.com`. Si falta, los correos usan el del
+  lectura dicen a quién escribir para contratar. Lo pide `./deploy.sh config`
+  (`SUPPORT_EMAIL=contacto@budodesk.com` en el `.env`). Si falta, los correos usan el del
   superadmin y la app dice «contacta a BudoDesk».
 
 ## Avisos de privacidad
@@ -294,8 +294,8 @@ por omisión).
   `backend/src/modules/legal/platform.js`, con los datos de la empresa tomados
   del `.env` (`LEGAL_NAME`, `LEGAL_ADDRESS`, `PRIVACY_EMAIL`,
   `LEGAL_SERVER_LOCATION`, `LEGAL_PROVIDERS`, `LEGAL_RETENTION`,
-  `LEGAL_JURISDICTION`). Lo que falte se ve como `[[COMPLETAR: …]]` en
-  `/privacidad`. Para un cambio importante sube `PLATFORM_LEGAL_VERSION`: a los
+  `LEGAL_JURISDICTION`), que pide `./deploy.sh config`. Lo que falte se ve como
+  `[[COMPLETAR: …]]` en `/privacidad`. Para un cambio importante sube `PLATFORM_LEGAL_VERSION`: a los
   dueños se les pedirá aceptarlo otra vez al entrar.
 - **Cada dojo** publica el suyo en Ajustes → Legal (plantillas México, UE y
   EE. UU.). No se puede publicar con marcas `[[COMPLETAR: …]]`. Al cambiar el

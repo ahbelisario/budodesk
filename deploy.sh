@@ -172,7 +172,7 @@ env_val() {
 
 mask() { local s=$1; [ -n "$s" ] || { printf '(vacío)'; return; }; printf '%s…(%s caracteres)' "${s:0:3}" "${#s}"; }
 
-KNOWN_KEYS="APP_ENV CONTAINER_ENGINE COMPOSE_PROJECT_NAME HTTP_PORT DEFAULT_DOJO_SLUG APP_BASE_URL DB_ROOT_PASSWORD DB_USER DB_PASSWORD DB_NAME JWT_ACCESS_SECRET BACKUP_ENCRYPTION_KEY ACCESS_TOKEN_TTL_MIN REFRESH_TOKEN_TTL_DAYS CORS_ORIGINS TRUST_PROXY SMTP_HOST SMTP_PORT SMTP_SECURE SMTP_USER SMTP_PASS MAIL_FROM BILLING_SCHEDULER BACKUP_SCHEDULER"
+KNOWN_KEYS="APP_ENV CONTAINER_ENGINE COMPOSE_PROJECT_NAME HTTP_PORT DEFAULT_DOJO_SLUG APP_BASE_URL DB_ROOT_PASSWORD DB_USER DB_PASSWORD DB_NAME JWT_ACCESS_SECRET BACKUP_ENCRYPTION_KEY ACCESS_TOKEN_TTL_MIN REFRESH_TOKEN_TTL_DAYS CORS_ORIGINS TRUST_PROXY SMTP_HOST SMTP_PORT SMTP_SECURE SMTP_USER SMTP_PASS MAIL_FROM BILLING_SCHEDULER BACKUP_SCHEDULER SUPPORT_EMAIL LEGAL_NAME LEGAL_ADDRESS PRIVACY_EMAIL LEGAL_SERVER_LOCATION LEGAL_PROVIDERS LEGAL_RETENTION LEGAL_JURISDICTION"
 
 # Variables del .env actual que este script no maneja (se conservan tal cual).
 # Va en su propia función: la bash 3.2 de macOS no acepta un case dentro de $( ).
@@ -224,7 +224,11 @@ write_env() {
     printf 'MAIL_FROM=%s\n\n' "$(env_val "$MAIL_FROM")"
     printf '# ---- Tareas automáticas ----\n'
     printf 'BILLING_SCHEDULER=%s\n' "$BILLING_SCHEDULER"
-    printf 'BACKUP_SCHEDULER=%s\n' "${BACKUP_SCHEDULER:-true}"
+    printf 'BACKUP_SCHEDULER=%s\n\n' "${BACKUP_SCHEDULER:-true}"
+    printf '# ---- Contacto y datos legales de BudoDesk (vacíos = /privacidad muestra [[COMPLETAR: …]]) ----\n'
+    for k in SUPPORT_EMAIL LEGAL_NAME LEGAL_ADDRESS PRIVACY_EMAIL LEGAL_SERVER_LOCATION LEGAL_PROVIDERS LEGAL_RETENTION LEGAL_JURISDICTION; do
+      printf '%s=%s\n' "$k" "$(env_val "${!k:-}")"
+    done
     # Conserva otras variables que ya existían (p. ej. LOGIN_MAX_FAILED)
     if [ -f "$ENV_FILE" ]; then
       extra=$(extra_env_lines)
@@ -272,6 +276,8 @@ show_summary() {
     say "  Correo .............. desactivado (solo se imprime en el log)"
   fi
   say "  Tareas automáticas .. $BILLING_SCHEDULER"
+  say "  Contacto ............ ${SUPPORT_EMAIL:-(vacío)}"
+  say "  Datos legales ....... ${LEGAL_NAME:-(sin razón social)} · servidores en ${LEGAL_SERVER_LOCATION:-?}"
   say "  Secretos ............ DB root $(mask "$DB_ROOT_PASSWORD"), DB app $(mask "$DB_PASSWORD"), JWT $(mask "$JWT_ACCESS_SECRET")"
   say "  Llave de respaldos .. $(mask "${BACKUP_ENCRYPTION_KEY:-}")"
 }
@@ -377,6 +383,19 @@ configure() {
   cur=$(env_get BILLING_SCHEDULER)
   if ask_yn "¿Activar tareas automáticas (cargos, recordatorios y sesiones cada hora)?" "$([ "${cur:-$d_sched}" = true ] && echo s || echo n)"; then
     BILLING_SCHEDULER=true; else BILLING_SCHEDULER=false; fi
+
+  # Contacto y datos legales de BudoDesk: aviso de privacidad, términos y acuerdo de tratamiento
+  # (son de BudoDesk como empresa; los de cada dojo se llenan en la app, Ajustes → Legal)
+  say ""
+  say "${D}Datos legales de BudoDesk para /privacidad. Enter conserva el valor actual; puedes dejarlos vacíos y llenarlos después.${N}"
+  cur=$(env_get SUPPORT_EMAIL);         ask SUPPORT_EMAIL "Correo de contacto/ventas (avisos de fin de prueba)" "$cur"
+  cur=$(env_get LEGAL_NAME);            ask LEGAL_NAME "Razón social o nombre de la persona física responsable" "$cur"
+  cur=$(env_get LEGAL_ADDRESS);         ask LEGAL_ADDRESS "Domicilio" "$cur"
+  cur=$(env_get PRIVACY_EMAIL);         ask PRIVACY_EMAIL "Correo de privacidad (vacío = el de contacto)" "$cur"
+  cur=$(env_get LEGAL_SERVER_LOCATION); ask LEGAL_SERVER_LOCATION "País donde están los servidores" "${cur:-México}"
+  cur=$(env_get LEGAL_PROVIDERS);       ask LEGAL_PROVIDERS "Proveedores (hospedaje, correo, red…)" "$cur"
+  cur=$(env_get LEGAL_RETENTION);       ask LEGAL_RETENTION "Plazo para borrar los datos de un dojo que cancela" "${cur:-90 días}"
+  cur=$(env_get LEGAL_JURISDICTION);    ask LEGAL_JURISDICTION "Leyes y tribunales de los términos" "$cur"
 
   # Valores que no se preguntan
   DB_USER=$(env_get DB_USER); DB_USER=${DB_USER:-budodesk_app}
