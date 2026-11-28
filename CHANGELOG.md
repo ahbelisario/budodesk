@@ -7,6 +7,12 @@ Formato: `MAYOR.MENOR.PARCHE`.
 
 Cada versión se crea con `./release.sh` y queda marcada en git como `vX.Y.Z`.
 
+## [1.0.29] - 2026-11-28
+
+- deploy.sh config pide el contacto y los datos legales de BudoDesk
+- Avisos de privacidad: BudoDesk y cada dojo, con aceptación por versión
+- Apariencia: color del menú, fondo y letra, con nombre del color y vista previa
+
 ## [1.0.28] - 2026-11-28
 
 - Mensualidades adelantadas y quién impartió la clase
