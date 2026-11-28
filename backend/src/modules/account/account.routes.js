@@ -11,6 +11,8 @@ const { validate } = require('../../middleware/validate');
 const { buildSet } = require('../../utils/sql');
 const { myMinors } = require('../../utils/acting');
 const service = require('./account.service');
+const consents = require('../legal/consents.service');
+const { withTransaction } = require('../../db/pool');
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false,
@@ -20,6 +22,21 @@ const limiter = rateLimit({
 const email = z.email().max(150).transform((s) => s.toLowerCase());
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const ok = (res, data) => res.json({ status: 'success', ...(data ? { data } : {}) });
+
+// Aceptación de avisos: { platform_version?, dojos?: [{ dojo_id, version, people: [{ user_id, image_rights?, sensitive_data? }] }] }
+const consentBody = z.object({
+  platform_version: z.string().max(10).optional(),
+  dojos: z.array(z.object({
+    dojo_id: z.number().int().positive(),
+    version: z.string().max(10),
+    people: z.array(z.object({
+      user_id: z.number().int().positive(),
+      image_rights: z.boolean().optional(),
+      sensitive_data: z.boolean().optional(),
+    })).min(1).max(20),
+  })).max(20).optional(),
+});
+const lang = z.object({ lang: z.enum(['es', 'en']).optional() });
 
 // ===========================================================================
 // Públicas
@@ -63,9 +80,19 @@ account.post('/password/forgot', limiter, validate({ body: z.object({ email }) }
 });
 
 account.post('/password/reset', limiter, validate({
-  body: z.object({ token: z.string().min(20).max(200), password: z.string().min(1).max(200) }),
+  body: z.object({ token: z.string().min(20).max(200), password: z.string().min(1).max(200), consents: consentBody.optional() }),
 }), async (req, res) => {
-  ok(res, await service.resetPassword(req.valid.body.token, req.valid.body.password));
+  const b = req.valid.body;
+  ok(res, await service.resetPassword(b.token, b.password, { consents: b.consents, ip: req.ip }));
+});
+
+// Al abrir el enlace para crear contraseña: avisos que esa persona tiene pendientes (no consume el token)
+account.get('/password/consents', validate({
+  query: z.object({ token: z.string().min(20).max(200), lang: z.enum(['es', 'en']).optional() }),
+}), async (req, res) => {
+  const uid = await service.peekToken(req.valid.query.token, 'password_reset');
+  if (!uid) return ok(res, { platform: null, dojos: [] }); // el formulario ya avisa que el enlace no sirve
+  ok(res, await consents.pending(uid, { lang: req.valid.query.lang }));
 });
 
 // Página de inicio de sesión de un dojo: marca, colores, si acepta registros
@@ -88,7 +115,7 @@ account.get('/dojos/:slug', validate({ params: z.object({ slug: z.string().max(6
 
 account.get('/dojos/:slug/privacy', validate({ params: z.object({ slug: z.string().max(60) }) }), async (req, res) => {
   const d = await one(pool,
-    `SELECT name, privacy_policy, privacy_version, terms_conditions FROM dojos WHERE slug = :slug AND status IN ('trial','active','expired')`,
+    `SELECT name, privacy_policy, COALESCE(NULLIF(privacy_version, ''), '1.0') AS privacy_version, privacy_updated_at, terms_conditions FROM dojos WHERE slug = :slug AND status IN ('trial','active','expired')`,
     { slug: req.valid.params.slug });
   if (!d) return res.status(404).json({ status: 'error', code: 'NOT_FOUND', message: 'Dojo no encontrado' });
   ok(res, d);
@@ -178,6 +205,17 @@ me.post('/password', validate({
 
 me.post('/join-dojo', validate({ body: z.object({ dojo_slug: z.string().trim().min(1).max(60) }) }), async (req, res) => {
   res.status(201).json({ status: 'success', data: await service.requestJoin({ userId: req.auth.userId, dojoSlug: req.valid.body.dojo_slug, ip: req.ip }) });
+});
+
+// Avisos de privacidad pendientes (la app los pide antes de entrar). En "Ver como" no se piden.
+me.get('/consents/pending', validate({ query: lang }), async (req, res) => {
+  if (req.auth.impersonatedBy) return ok(res, { platform: null, dojos: [] });
+  ok(res, await consents.pending(req.auth.userId, { lang: req.valid.query.lang }));
+});
+
+me.post('/consents', validate({ body: consentBody }), async (req, res) => {
+  await withTransaction((conn) => consents.accept(conn, req.auth.userId, req.valid.body, req.ip));
+  ok(res, await consents.pending(req.auth.userId));
 });
 
 me.get('/sessions', async (req, res) => {

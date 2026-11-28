@@ -130,6 +130,11 @@ function Sidebar() {
           </Pressable>
         </Pressable>
       </View>
+      {/* Abajo a la izquierda: aviso de privacidad (del dojo y de BudoDesk) */}
+      <Pressable accessibilityRole="link" onPress={() => router.push(`/privacidad${dojo?.slug ? `?dojo=${encodeURIComponent(dojo.slug)}` : ''}` as any)}
+        style={{ paddingHorizontal: 10, marginTop: -space.sm }}>
+        <Text variant="caption" color={palette.navSubtle} style={{ textDecorationLine: 'underline' }}>{t('legal.pageTitle')}</Text>
+      </Pressable>
     </View>
   );
 }

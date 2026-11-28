@@ -1,7 +1,7 @@
 /** Ajustes del dojo (admin): general, apariencia, clases y alta, cobro, legal y actividad */
 import { useSubscription } from '../../session/useSubscription';
 import React, { useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { dojoApi, uploadLogo, type DojoSettings, type Location, type PaymentSettings } from '../../api/dojo';
 import { API_URL } from '../../config';
@@ -21,6 +21,8 @@ import { dateTimeShort, money } from '../../utils/format';
 import { isHex } from '../ranks/bits';
 import { dt } from './Announcements';
 import { OnlinePayments } from './OnlinePayments';
+import { legalApi, type LegalTemplate, type RenderedTemplate } from '../../api/legal';
+import { LegalText } from '../../ui/LegalText';
 
 type Msg = { tone: 'success' | 'danger'; text: string } | null;
 type TabKey = 'general' | 'look' | 'classes' | 'payments' | 'legal' | 'activity';
@@ -389,29 +391,126 @@ function PaymentsTab() {
 }
 
 // ---------------------------------------------------------------------------
+const lt = (k: string, o?: Record<string, unknown>) => t(`legal.${k}`, o);
+/** Igual que el backend: '1.0' → '1.1' */
+function nextVersion(v: string | null | undefined) {
+  const m = /^(\d+)(?:\.(\d+))?$/.exec(String(v || '').trim());
+  return m ? `${m[1]}.${Number(m[2] || 0) + 1}` : '1.0';
+}
+
 function LegalTab({ base, onSaved }: { base: DojoSettings; onSaved: (d: DojoSettings) => void }) {
   const f = useSettingsForm(base);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<Msg>(null);
+  const [minor, setMinor] = useState(false);
+  const [pick, setPick] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const stats = useApi(() => legalApi.stats(), [base.privacy_version, base.privacy_updated_at]);
+  const templates = useApi(() => legalApi.templates(), []);
+
+  const text = (f.v.privacy_policy as string | null | undefined) ?? '';
+  const textChanged = text.trim() !== (base.privacy_policy ?? '').trim();
+  const versionChanged = ((f.v.privacy_version as string | null | undefined) ?? '').trim() !== (base.privacy_version ?? '');
+  const marks = (text.match(/\[\[COMPLETAR:[^\]]*\]\]/g) || []).length;
+  const willPublish = textChanged && !!text.trim() && !minor && !versionChanged;
+  const tplName = templates.data?.find((x) => x.key === (f.v.privacy_template ?? base.privacy_template))?.title;
+
   async function save() {
-    const body = f.diff();
+    const body = f.diff() as Record<string, unknown>;
     if (!Object.keys(body).length) { setMsg({ tone: 'success', text: dt('saved') }); return; }
+    if (minor && 'privacy_policy' in body) body.privacy_minor_change = true;
     setBusy(true); setMsg(null);
-    try { onSaved(await dojoApi.updateSettings(body as never)); setMsg({ tone: 'success', text: dt('saved') }); } catch (e) { setMsg({ tone: 'danger', text: errorMessage(e) }); } finally { setBusy(false); }
+    try {
+      onSaved(await dojoApi.updateSettings(body as never));
+      setMinor(false);
+      setMsg({ tone: 'success', text: dt('saved') });
+    } catch (e) { setMsg({ tone: 'danger', text: errorMessage(e) }); } finally { setBusy(false); }
   }
-  const area = { multiline: true, style: { minHeight: 220, paddingVertical: 12, textAlignVertical: 'top' as const } };
+  const area = { multiline: true, style: { minHeight: 320, paddingVertical: 12, textAlignVertical: 'top' as const } };
   return (
     <View style={{ gap: space.lg }}>
       <Card style={{ gap: space.md }}>
-        <Text variant="bodyStrong">{dt('privacy')}</Text>
-        <View style={{ maxWidth: 260 }}><Field label={dt('f_privacyVersion')} {...f.txt('privacy_version')} hint={dt('f_privacyVersionHint')} maxLength={10} /></View>
+        <View style={{ gap: 4 }}>
+          <Text variant="bodyStrong">{lt('sPrivacyTitle')}</Text>
+          <Text variant="small" color={palette.ink2}>{lt('sPrivacyBody')}</Text>
+        </View>
+        <Notice tone="warning">{lt('sDisclaimer')}</Notice>
+        <View style={{ gap: 2 }}>
+          <Text variant="smallStrong">
+            {base.privacy_updated_at && base.privacy_policy?.trim()
+              ? lt('sCurrent', { v: base.privacy_version || '1.0', date: dateTimeShort(base.privacy_updated_at) })
+              : lt('sCurrentNever')}
+          </Text>
+          {stats.data && base.privacy_policy?.trim() ? (
+            <Text variant="small" color={palette.ink2}>{lt('sStats', { accepted: stats.data.accepted, members: stats.data.members })}</Text>
+          ) : null}
+          {tplName ? <Text variant="caption" color={palette.ink3}>{lt('sFromTemplate', { name: tplName })}</Text> : null}
+        </View>
+        <View style={{ flexDirection: 'row', gap: space.xs, flexWrap: 'wrap' }}>
+          <Button label={lt('sUseTemplate')} icon="file-text" variant="secondary" onPress={() => setPick(true)} />
+          {text.trim() ? <Button label={lt('sPreview')} icon="eye" variant="ghost" onPress={() => setPreview(true)} /> : null}
+        </View>
         <Field label={dt('privacy')} {...f.txt('privacy_policy')} {...area} />
+        {marks ? <Notice tone="warning">{lt('sPendingMarks', { n: marks })}</Notice> : null}
+        <View style={{ maxWidth: 260 }}><Field label={dt('f_privacyVersion')} {...f.txt('privacy_version')} hint={dt('f_privacyVersionHint')} maxLength={10} /></View>
+        {textChanged && base.privacy_policy?.trim() ? (
+          <SwitchRow label={lt('sMinorChange')} hint={lt('sMinorChangeHint')} value={minor} onChange={setMinor} />
+        ) : null}
+        {willPublish ? (
+          <Notice tone="info">{lt('sNextVersion', { v: base.privacy_policy?.trim() ? nextVersion(base.privacy_version) : (base.privacy_version || '1.0') })}</Notice>
+        ) : null}
       </Card>
       <Card style={{ gap: space.md }}>
         <Text variant="bodyStrong">{dt('terms')}</Text>
         <Field label={dt('terms')} {...f.txt('terms_conditions')} {...area} />
       </Card>
       <SaveBar busy={busy} msg={msg} onSave={save} />
+      <TemplateDialog visible={pick} onClose={() => setPick(false)} hasText={!!text.trim()} templates={templates.data ?? []}
+        onPick={(r) => { f.set('privacy_policy')(r.body); f.set('privacy_template')(r.key); setPick(false); }} />
+      <Dialog visible={preview} title={lt('sPreview')} onClose={() => setPreview(false)} wide
+        actions={<Button label={t('common.close')} variant="secondary" onPress={() => setPreview(false)} />}>
+        <LegalText text={text} />
+      </Dialog>
     </View>
+  );
+}
+
+function TemplateDialog({ visible, onClose, onPick, hasText, templates }: {
+  visible: boolean; onClose: () => void; onPick: (r: RenderedTemplate) => void; hasText: boolean; templates: LegalTemplate[];
+}) {
+  const [key, setKey] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { if (visible) setKey((k) => k ?? templates.find((x) => x.suggested)?.key ?? templates[0]?.key ?? null); }, [visible, templates]);
+  async function apply() {
+    if (!key) return;
+    setBusy(true); setError(null);
+    try { onPick(await legalApi.render(key)); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
+  }
+  return (
+    <Dialog visible={visible} title={lt('sTemplateTitle')} onClose={onClose}
+      actions={<>
+        <Button label={t('common.cancel')} variant="ghost" onPress={onClose} />
+        <Button label={lt('sApply')} variant="dark" loading={busy} disabled={!key} onPress={apply} />
+      </>}>
+      <Text variant="small" color={palette.ink2}>{lt('sTemplateBody')}</Text>
+      {hasText ? <Notice tone="warning">{lt('sReplaceWarn')}</Notice> : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+      <View style={{ gap: space.xs }}>
+        {templates.map((x) => {
+          const on = x.key === key;
+          return (
+            <Pressable key={x.key} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setKey(x.key)}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, borderRadius: radius.md,
+                borderWidth: 1, borderColor: on ? palette.ink : palette.line, backgroundColor: on ? palette.sunken : 'transparent' }}>
+              <Icon name={on ? 'check-circle' : 'circle'} size={18} color={on ? palette.ink : palette.ink3} />
+              <Text variant="bodyStrong" style={{ flex: 1 }}>{x.title}</Text>
+              {x.suggested ? <Badge label={lt('sSuggested')} tone="success" /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text variant="caption" color={palette.ink3}>{lt('sDisclaimer')}</Text>
+    </Dialog>
   );
 }
 

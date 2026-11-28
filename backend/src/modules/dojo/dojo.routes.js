@@ -18,6 +18,8 @@ const online = require('../online/online.service');
 const { auditReq } = require('../../utils/audit');
 const { buildSet } = require('../../utils/sql');
 const { actingUser } = require('../../utils/acting');
+const legalTemplates = require('../legal/dojoTemplates');
+const consentsSvc = require('../legal/consents.service');
 
 const id = z.coerce.number().int().positive();
 const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Color #RRGGBB');
@@ -34,7 +36,7 @@ dojo.use(authenticate, requireDojo);
 const PUBLIC_COLS = `id, slug, name, short_name, logo_url, phone, email, website, address_line1, address_line2, city, state,
   postal_code, country_code, facebook_url, instagram_url, tiktok_url, currency, timezone, language,
   color_primary, color_secondary, color_accent, color_bg, color_text, color_nav, color_nav_text, booking_cancel_hours, booking_window_days, require_membership_to_book`;
-const ADMIN_COLS = `${PUBLIC_COLS}, legal_name, tax_id, self_registration, privacy_policy, privacy_version, terms_conditions,
+const ADMIN_COLS = `${PUBLIC_COLS}, legal_name, tax_id, self_registration, privacy_policy, privacy_version, privacy_template, privacy_updated_at, terms_conditions,
   plan, status, trial_ends_at, created_at`;
 
 const settingsFields = {
@@ -56,6 +58,7 @@ const settingsFields = {
   self_registration: z.enum(['closed', 'approval', 'open']).optional(),
   privacy_policy: z.string().max(100000).nullish(),
   privacy_version: optStr(10),
+  privacy_template: optStr(30),
   terms_conditions: z.string().max(100000).nullish(),
 };
 
@@ -64,19 +67,78 @@ dojo.get('/', async (req, res) => {
   res.json({ status: 'success', data: await req.tdb.one(`SELECT ${cols} FROM dojos WHERE id = :dojoId`) });
 });
 
+/** '1.0' → '1.1' · '2' → '2.1' · vacío → '1.0' */
+function nextVersion(v) {
+  const m = /^(\d+)(?:\.(\d+))?$/.exec(String(v || '').trim());
+  if (!m) return '1.0';
+  return `${m[1]}.${Number(m[2] || 0) + 1}`.slice(0, 10);
+}
+
 dojo.patch('/', requireRole('admin'), validate({
-  body: z.object(Object.fromEntries(Object.entries(settingsFields).map(([k, v]) => [k, v.optional()])))
-    .refine((o) => Object.keys(o).length > 0, 'Nada que actualizar'),
+  body: z.object({
+    ...Object.fromEntries(Object.entries(settingsFields).map(([k, v]) => [k, v.optional()])),
+    // true = corrección menor del aviso: no sube la versión ni pide aceptarlo de nuevo
+    privacy_minor_change: z.boolean().optional(),
+  }).refine((o) => Object.keys(o).length > 0, 'Nada que actualizar'),
 }), async (req, res) => {
-  const set = buildSet(req.valid.body, Object.fromEntries(Object.keys(settingsFields).map((k) => [k, k])));
+  const { privacy_minor_change: minor, ...body } = req.valid.body;
+  // No se publica un aviso con datos sin llenar de la plantilla
+  const marks = legalTemplates.pendingMarks(body.privacy_policy);
+  if (marks.length) {
+    throw new AppError(400, 'PRIVACY_INCOMPLETE',
+      `Completa o borra lo marcado antes de publicar el aviso: ${[...new Set(marks)].slice(0, 5).join(', ')}`);
+  }
   const before = await req.tdb.one(`SELECT ${ADMIN_COLS} FROM dojos WHERE id = :dojoId`);
-  await req.tdb.query(`UPDATE dojos SET ${set.sql} WHERE id = :dojoId`, set.params);
+  // Aviso de privacidad: si cambia el texto se publica como versión nueva (y se pedirá aceptarlo otra vez)
+  let publish = false;
+  if (body.privacy_policy !== undefined && (body.privacy_policy || '').trim() !== (before.privacy_policy || '').trim()) {
+    const hasText = !!(body.privacy_policy || '').trim();
+    const manual = body.privacy_version !== undefined && (body.privacy_version || '') !== (before.privacy_version || '');
+    if (hasText && !manual && !minor) {
+      body.privacy_version = before.privacy_policy?.trim() ? nextVersion(before.privacy_version) : (before.privacy_version || '1.0');
+    }
+    publish = hasText && (!minor || !before.privacy_updated_at);
+  } else if (body.privacy_version !== undefined && (body.privacy_version || '') !== (before.privacy_version || '')) {
+    publish = true; // subió la versión a mano sin cambiar el texto
+  }
+  const set = buildSet(body, Object.fromEntries(Object.keys(settingsFields).map((k) => [k, k])));
+  await req.tdb.query(`UPDATE dojos SET ${set.sql}${publish ? ', privacy_updated_at = NOW()' : ''} WHERE id = :dojoId`, set.params);
   const after = await req.tdb.one(`SELECT ${ADMIN_COLS} FROM dojos WHERE id = :dojoId`);
-  const changed = Object.keys(req.valid.body).filter((k) => !['privacy_policy', 'terms_conditions'].includes(k));
+  const changed = Object.keys(body).filter((k) => !['privacy_policy', 'terms_conditions'].includes(k));
   await auditReq(req, req.tdb.executor, { action: 'update', entity: 'dojo', entityId: req.auth.dojoId,
     before: Object.fromEntries(changed.map((k) => [k, before[k]])), after: Object.fromEntries(changed.map((k) => [k, after[k]])) });
   res.json({ status: 'success', data: after });
 });
+
+// Aviso de privacidad: plantillas por país y quiénes ya aceptaron la versión vigente
+
+dojo.get('/legal/templates', requireRole('admin'), async (req, res) => {
+  const d = await req.tdb.one('SELECT country_code, language FROM dojos WHERE id = :dojoId');
+  res.json({ status: 'success', data: legalTemplates.listTemplates(d) });
+});
+
+dojo.post('/legal/templates/:key/render', requireRole('admin'),
+  validate({ params: z.object({ key: z.string().max(30) }) }), async (req, res) => {
+    const d = await req.tdb.one(`SELECT name, legal_name, email, phone, website, address_line1, address_line2, city, state,
+                                        postal_code, country_code, timezone FROM dojos WHERE id = :dojoId`);
+    const owner = await req.tdb.one(
+      `SELECT CONCAT_WS(' ', p.first_name, p.last_name) AS name FROM dojo_member_roles r
+         JOIN user_profiles p ON p.user_id = r.user_id
+        WHERE r.dojo_id = :dojoId AND r.role = 'owner' ORDER BY r.user_id LIMIT 1`);
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: d.timezone || 'UTC' }).format(new Date());
+    const out = legalTemplates.renderTemplate(req.valid.params.key, d, { ownerName: owner?.name, today });
+    if (!out) throw notFound('Plantilla no encontrada');
+    res.json({ status: 'success', data: { ...out, pending: legalTemplates.pendingMarks(out.body) } });
+  });
+
+dojo.get('/legal/stats', requireRole('admin'), async (req, res) => {
+  res.json({ status: 'success', data: await consentsSvc.dojoStats(req.auth.dojoId) });
+});
+
+dojo.get('/legal/members/:userId', requireRole('admin', 'instructor'),
+  validate({ params: z.object({ userId: id }) }), async (req, res) => {
+    res.json({ status: 'success', data: await consentsSvc.historyFor(req.auth.dojoId, req.valid.params.userId) });
+  });
 
 // Cobro. PayPal y Mercado Pago guardan credenciales de prueba y reales por separado
 // (columnas <prov>_test_* y <prov>_live_*); el "modo" solo elige cuáles se usan.

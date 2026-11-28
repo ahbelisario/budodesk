@@ -8,6 +8,7 @@ import { onlineEs } from './online';
 import { reportsEs } from './reports';
 import { pushEs } from './push';
 import { signupEs } from './signup';
+import { legalEs } from './legal';
 import { planEs } from './plan';
 export const es = {
   common: {
@@ -195,6 +196,7 @@ export const es = {
   reports: reportsEs,
   push: pushEs,
   signup: signupEs,
+  legal: legalEs,
   plan: planEs,
   ranks: ranksEs,
   billing: billingEs,

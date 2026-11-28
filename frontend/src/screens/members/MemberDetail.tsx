@@ -25,6 +25,7 @@ import { RankChip, StatusBadge, mt } from './bits';
 import { RoleToggles } from './MemberNew';
 import { RanksTab } from './RanksTab';
 import { BillingTab, PaymentDialog } from './BillingTab';
+import { legalApi } from '../../api/legal';
 
 type TabKey = 'summary' | 'ranks' | 'billing' | 'attendance' | 'data' | 'guardians';
 
@@ -250,7 +251,35 @@ function DataTab({ m, canEdit, isAdmin, onSaved }: { m: Member; canEdit: boolean
       </Card>
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
       <Button label={t('common.save')} variant="dark" icon="check" loading={saving} onPress={save} style={{ alignSelf: 'flex-end' }} />
+      {isAdmin ? <ConsentsCard userId={m.id} /> : null}
     </View>
+  );
+}
+
+/** Avisos aceptados en este dojo: lo último de cada documento */
+function ConsentsCard({ userId }: { userId: number }) {
+  const data = useApi(() => legalApi.memberHistory(userId), [userId]);
+  const lt = (k: string, o?: Record<string, unknown>) => t(`legal.${k}`, o);
+  const latest = (data.data ?? []).filter((r, i, all) => all.findIndex((x) => x.document === r.document) === i);
+  return (
+    <Card style={{ gap: space.sm }}>
+      <Text variant="bodyStrong" accessibilityRole="header">{lt('memberTitle')}</Text>
+      {data.loading ? <Loading /> : latest.length === 0 ? <Text variant="small" color={palette.ink2}>{lt('memberNone')}</Text>
+        : latest.map((r, i) => (
+          <View key={r.document}>
+            {i > 0 ? <Divider /> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 6 }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text variant="smallStrong">{lt(`doc_${r.document}`)} · v{r.version}</Text>
+                <Text variant="caption" color={palette.ink3}>
+                  {dateTimeShort(r.created_at)}{r.on_behalf_of_name ? ` · ${lt('byGuardian', { name: r.on_behalf_of_name })}` : ''}
+                </Text>
+              </View>
+              <Badge label={r.accepted ? lt('yes') : lt('no')} tone={r.accepted ? 'success' : 'neutral'} />
+            </View>
+          </View>
+        ))}
+    </Card>
   );
 }
 

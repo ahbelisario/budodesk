@@ -5,18 +5,19 @@
 import React from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
+import { Link } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { palette, space, WIDE_BREAKPOINT, fonts } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './primitives';
-import { getLanguage, setLanguage, useLanguage } from '../i18n';
+import { getLanguage, setLanguage, t, useLanguage } from '../i18n';
 import { API_URL } from '../config';
 import type { PublicDojo } from '../api/types';
 
 const budodeskLogo = require('../../assets/images/logo.png');
 const budodeskEmblem = require('../../assets/images/emblem.png');
 
-function LanguageSwitch({ dark }: { dark?: boolean }) {
+export function LanguageSwitch({ dark }: { dark?: boolean }) {
   useLanguage();
   const lang = getLanguage();
   const color = (l: string) => (lang === l ? (dark ? '#FFFFFF' : palette.ink) : dark ? palette.mutedOnDark : palette.ink2);
@@ -62,6 +63,24 @@ export function DojoBrand({ dojo, size = 56, dark }: { dojo: PublicDojo | null; 
   );
 }
 
+/** Enlaces al aviso de privacidad de BudoDesk y al del dojo (pie de las pantallas públicas) */
+export function LegalLinks({ dojo }: { dojo: PublicDojo | null }) {
+  useLanguage();
+  const q = dojo?.slug ? `?dojo=${encodeURIComponent(dojo.slug)}` : '';
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.md, marginTop: space.sm }}>
+      {dojo ? (
+        <Link href={`/privacidad${q}&doc=dojo`}>
+          <Text variant="caption" color={palette.ink3} style={{ textDecorationLine: 'underline' }}>{t('legal.linkDojo')}</Text>
+        </Link>
+      ) : null}
+      <Link href={`/privacidad${q}`}>
+        <Text variant="caption" color={palette.ink3} style={{ textDecorationLine: 'underline' }}>{t('legal.linkPlatform')}</Text>
+      </Link>
+    </View>
+  );
+}
+
 export function AuthLayout({ dojo, children, headline, tagline, maxWidth = 420 }: {
   dojo?: PublicDojo | null; children: React.ReactNode;
   /** Texto grande del panel oscuro (pantallas anchas); por defecto, el de la app del alumno */
@@ -82,6 +101,7 @@ export function AuthLayout({ dojo, children, headline, tagline, maxWidth = 420 }
           </View>
         ) : null}
         {children}
+        <LegalLinks dojo={dojo ?? null} />
       </View>
     </ScrollView>
   );

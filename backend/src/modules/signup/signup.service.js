@@ -17,6 +17,7 @@ const { sendMail } = require('../../services/mailer');
 const { todayIn, addDays } = require('../../utils/dates');
 const dojos = require('../platform/dojos.service');
 const account = require('../account/account.service');
+const legal = require('../legal/platform');
 
 const BRAND = { dojo: 'BudoDesk', color: '#B91C1C' };
 
@@ -98,12 +99,17 @@ async function submit(b, { ip, userAgent }) {
     throw conflict('Ya tenemos una solicitud pendiente con ese correo. Te escribiremos en cuanto la revisemos.', 'SIGNUP_PENDING');
   }
 
+  // Aceptó el aviso, términos y acuerdo de tratamiento de BudoDesk: ¿la versión que vio es la vigente?
+  if (b.legal_version && b.legal_version !== legal.PLATFORM_LEGAL_VERSION) {
+    throw new AppError(409, 'LEGAL_VERSION_CHANGED', 'El aviso de privacidad de BudoDesk cambió; vuelve a cargar la página');
+  }
   const [r] = await pool.query(
     `INSERT INTO dojo_signups (dojo_name, slug, first_name, last_name, email, phone, city, country_code, timezone,
-                               currency, language, disciplines, students_estimate, message, ip_address, user_agent)
+                               currency, language, disciplines, students_estimate, message, legal_version, ip_address, user_agent)
      VALUES (:dojo_name, :slug, :first_name, :last_name, :email, :phone, :city, :country_code, :timezone,
-             :currency, :language, :disciplines, :students_estimate, :message, :ip, :ua)`,
+             :currency, :language, :disciplines, :students_estimate, :message, :legal_version, :ip, :ua)`,
     {
+      legal_version: legal.PLATFORM_LEGAL_VERSION,
       ...b, last_name: b.last_name || null, phone: b.phone || null, city: b.city || null,
       disciplines: b.disciplines || null, students_estimate: b.students_estimate ?? null, message: b.message || null,
       ip: ip || null, ua: userAgent?.slice(0, 255) || null,
@@ -187,6 +193,15 @@ async function approve(id, b, actorId, ip) {
   if (created.owner.created && s.phone) {
     await pool.query('UPDATE user_profiles SET phone = COALESCE(phone, :phone) WHERE user_id = :u',
       { u: created.owner.id, phone: s.phone });
+  }
+  // Lo que aceptó en el formulario queda a nombre del dueño (con la IP y fecha de la solicitud)
+  if (s.legal_version) {
+    for (const doc of Object.values(legal.CONSENT_DOCS)) {
+      await pool.query(
+        `INSERT INTO user_consents (user_id, dojo_id, document, version, accepted, ip_address, created_at)
+         VALUES (:u, NULL, :doc, :v, 1, :ip, :at)`,
+        { u: created.owner.id, doc, v: s.legal_version, ip: s.ip_address, at: s.created_at });
+    }
   }
   await pool.query(
     `UPDATE dojo_signups SET status = 'approved', dojo_id = :d, slug = :slug, reviewed_by = :by, reviewed_at = NOW(),

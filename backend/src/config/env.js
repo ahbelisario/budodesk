@@ -27,6 +27,16 @@ const schema = z.object({
   APP_BASE_URL: z.string().default('http://localhost:8081'),
   SUPPORT_EMAIL: z.string().optional().default(''), // contacto en los avisos de fin de prueba (vacío = correo del superadmin)
 
+  // Datos legales de BudoDesk para su aviso de privacidad, términos y acuerdo de tratamiento.
+  // Vacíos = el texto muestra [[COMPLETAR: …]] en su lugar.
+  LEGAL_NAME: z.string().optional().default(''),            // razón social o nombre de la persona física
+  LEGAL_ADDRESS: z.string().optional().default(''),         // domicilio
+  PRIVACY_EMAIL: z.string().optional().default(''),         // contacto de privacidad (vacío = SUPPORT_EMAIL)
+  LEGAL_SERVER_LOCATION: z.string().optional().default(''), // país donde están los servidores
+  LEGAL_PROVIDERS: z.string().optional().default(''),       // proveedores (hospedaje, correo, red…)
+  LEGAL_RETENTION: z.string().optional().default(''),       // plazo para borrar datos al cancelar
+  LEGAL_JURISDICTION: z.string().optional().default(''),    // leyes y tribunales de los términos
+
   // Correo. Sin SMTP_HOST los correos solo se imprimen en consola (desarrollo).
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().positive().default(465),

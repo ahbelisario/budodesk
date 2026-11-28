@@ -8,7 +8,7 @@ export type SlugStatus = { available: boolean; reason?: 'taken' | 'pending' | 'r
 export type SignupForm = {
   dojo_name: string; slug: string; first_name: string; last_name?: string; email: string; phone?: string;
   city?: string; country_code: string; timezone: string; currency: string; language: 'es' | 'en';
-  disciplines?: string; students_estimate?: number; message?: string; terms_accepted: boolean; website?: string;
+  disciplines?: string; students_estimate?: number; message?: string; terms_accepted: boolean; legal_version?: string; website?: string;
 };
 
 export type SignupStatus = 'pending' | 'approved' | 'rejected';

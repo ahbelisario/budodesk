@@ -3,13 +3,15 @@
  * aprueba y entonces se crea el dojo en prueba gratis (ver backend/modules/signup).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { Platform, Pressable, View } from 'react-native';
+import { Link, router, useLocalSearchParams } from 'expo-router';
+import { legalApi } from '../../api/legal';
+import { Checkbox } from '../../ui/LegalText';
 import { signupApi, type SignupConfig, type SlugStatus } from '../../api/signup';
 import { dojoHost } from '../../config';
 import { AuthLayout } from '../../ui/AuthLayout';
 import { Button, Field, Loading, Notice, Text } from '../../ui/primitives';
-import { FormGrid, Select, SwitchRow } from '../../ui/forms';
+import { FormGrid, Select } from '../../ui/forms';
 import { palette } from '../../theme/tokens';
 import { getLanguage, t, useLanguage } from '../../i18n';
 import { errorMessage } from '../../utils/errors';
@@ -65,8 +67,11 @@ export function DojoSignupScreen() {
   const [sent, setSent] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Versión de los documentos de BudoDesk que se aceptan con la casilla
+  const [legalVersion, setLegalVersion] = useState<string | null>(null);
   useEffect(() => {
     signupApi.config().then(setConfig).catch((e) => setConfigError(errorMessage(e)));
+    legalApi.platform().then((d) => setLegalVersion(d.version)).catch(() => {});
   }, []);
 
   // Revisa la dirección mientras se escribe (con una pausa para no consultar en cada tecla)
@@ -125,7 +130,8 @@ export function DojoSignupScreen() {
         country_code: v.country === 'OTHER' ? 'XX' : v.country, timezone: v.timezone,
         currency: COUNTRIES[v.country]?.currency ?? 'USD', language: getLanguage(),
         disciplines: v.disciplines.trim() || undefined, students_estimate: v.students && Number.isFinite(n) ? Math.round(n) : undefined,
-        message: v.message.trim() || undefined, terms_accepted: true, website: v.website || undefined,
+        message: v.message.trim() || undefined, terms_accepted: true, legal_version: legalVersion ?? undefined,
+        website: v.website || undefined,
       });
       setSent(true);
     } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
@@ -197,8 +203,13 @@ export function DojoSignupScreen() {
         <Field label="Website" value={v.website} onChangeText={set('website')} tabIndex={-1} autoComplete="off" />
       </View>
 
-      <View style={tried && !v.consent ? { borderWidth: 1, borderColor: palette.danger, borderRadius: 12, padding: 8 } : undefined}>
-        <SwitchRow label={`${st('consent')} *`} value={v.consent} onChange={(x) => { set('consent')(x); if (error) setError(null); }} />
+      <View style={{ gap: 4 }}>
+        <Checkbox label={st('consent')} required invalid={tried} value={v.consent}
+          onChange={(x) => { set('consent')(x); if (error) setError(null); }} />
+        <Pressable accessibilityRole="link" style={{ paddingLeft: 34 }}
+          onPress={() => (Platform.OS === 'web' ? window.open('/privacidad', '_blank') : router.push('/privacidad' as never))}>
+          <Text variant="smallStrong" style={{ textDecorationLine: 'underline' }}>{st('readLegal')}</Text>
+        </Pressable>
       </View>
       {error ? <Notice tone="danger">{error}</Notice> : null}
       <Button label={st('submit')} onPress={submit} loading={busy} fullWidth />

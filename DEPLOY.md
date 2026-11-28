@@ -288,6 +288,23 @@ por omisión).
   `SUPPORT_EMAIL=contacto@budodesk.com`. Si falta, los correos usan el del
   superadmin y la app dice «contacta a BudoDesk».
 
+## Avisos de privacidad
+
+- **BudoDesk** (aviso, términos y acuerdo de tratamiento de datos) está en
+  `backend/src/modules/legal/platform.js`, con los datos de la empresa tomados
+  del `.env` (`LEGAL_NAME`, `LEGAL_ADDRESS`, `PRIVACY_EMAIL`,
+  `LEGAL_SERVER_LOCATION`, `LEGAL_PROVIDERS`, `LEGAL_RETENTION`,
+  `LEGAL_JURISDICTION`). Lo que falte se ve como `[[COMPLETAR: …]]` en
+  `/privacidad`. Para un cambio importante sube `PLATFORM_LEGAL_VERSION`: a los
+  dueños se les pedirá aceptarlo otra vez al entrar.
+- **Cada dojo** publica el suyo en Ajustes → Legal (plantillas México, UE y
+  EE. UU.). No se puede publicar con marcas `[[COMPLETAR: …]]`. Al cambiar el
+  texto la versión sube sola y se pide aceptarlo otra vez (salvo «corrección
+  menor»).
+- Se acepta al crear la contraseña y, si cambia la versión, al entrar. El tutor
+  acepta por sus menores. Todo queda en `user_consents` (versión, fecha, IP).
+- Los textos son un punto de partida: revisarlos con un abogado antes de usarlos.
+
 ## Nunca
 
 - `docker compose down -v` en producción: borra el volumen con la base de datos.

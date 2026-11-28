@@ -49,6 +49,7 @@ const body = z.object({
   students_estimate: z.coerce.number().int().min(0).max(10000).optional(),
   message: optStr(2000),
   terms_accepted: z.literal(true, { message: 'Debes aceptar los términos y el aviso de privacidad' }),
+  legal_version: z.string().max(10).optional(), // versión de los documentos de BudoDesk que vio
   website: z.string().max(200).optional(), // trampa para bots: el formulario lo deja vacío
 }).refine((b) => { try { new Intl.DateTimeFormat('en', { timeZone: b.timezone }); return true; } catch { return false; } },
   { message: 'Zona horaria no válida', path: ['timezone'] });

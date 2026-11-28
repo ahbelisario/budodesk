@@ -35,6 +35,14 @@ async function consumeToken(executor, token, purpose) {
   return row.user_id;
 }
 
+/** user_id de un token válido, sin consumirlo (o null) */
+async function peekToken(token, purpose) {
+  const row = await one(pool,
+    `SELECT user_id FROM user_tokens WHERE token_hash = :h AND purpose = :p AND used_at IS NULL AND expires_at > NOW()`,
+    { h: sha256(token), p: purpose });
+  return row?.user_id ?? null;
+}
+
 async function mailContext(userId, dojoId) {
   return one(pool,
     `SELECT u.email, p.first_name, COALESCE(s.language, d.language, 'es') AS lang,
@@ -170,7 +178,7 @@ async function forgotPassword(email) {
 }
 
 /** Restablece (o crea por primera vez) la contraseña con un token. Cierra todas las sesiones. */
-async function resetPassword(token, newPassword) {
+async function resetPassword(token, newPassword, { consents, ip } = {}) {
   await validatePassword(newPassword);
   const hash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
   const uid = await withTransaction(async (conn) => {
@@ -181,6 +189,8 @@ async function resetPassword(token, newPassword) {
               email_verified_at = COALESCE(email_verified_at, NOW())
         WHERE id = :u`, { h: hash, u: id });
     await conn.query('UPDATE auth_sessions SET revoked_at = NOW() WHERE user_id = :u AND revoked_at IS NULL', { u: id });
+    // Avisos de privacidad aceptados en la misma pantalla
+    if (consents) await require('../legal/consents.service').accept(conn, id, consents, ip ?? null);
     return id;
   });
   const c = await mailContext(uid, null);
@@ -208,6 +218,6 @@ async function changePassword({ userId, sessionId, current, next }) {
 }
 
 module.exports = {
-  issueToken, sendAccessEmail, register, requestJoin, verifyEmail, resendVerification,
+  issueToken, peekToken, sendAccessEmail, register, requestJoin, verifyEmail, resendVerification,
   forgotPassword, resetPassword, changePassword, recordConsent,
 };
