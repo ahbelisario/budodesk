@@ -167,3 +167,29 @@ test('en "Ver como" no se piden avisos', async () => {
   ok(await api('patch', '/dojo', T.owner, { privacy_policy: 'Aviso del dojo v4' }));
   assert.deepEqual(ok(await api('get', '/me/consents/pending', imp.access_token)), { platform: null, dojos: [] });
 });
+
+test('registro en la app: el código del dojo solo responde si acepta registros y tiene aviso', async () => {
+  await pool.query("UPDATE dojos SET self_registration = 'approval', privacy_policy = NULL WHERE id = 1");
+  assert.equal((await api('get', '/account/dojos/seikoukan/registration')).status, 404, 'sin aviso publicado');
+  const noPolicy = await api('post', '/account/register', null, {
+    dojo_slug: 'seikoukan', email: 'sin.aviso@x.mx', password: 'Registro-2026!', first_name: 'Sin', privacy_accepted: true });
+  assert.equal(noPolicy.body.code, 'REGISTRATION_CLOSED');
+
+  ok(await api('patch', '/dojo', T.owner, { privacy_policy: 'Aviso para registro' }));
+  const d = ok(await api('get', '/account/dojos/SEIKOUKAN/registration'));
+  assert.equal(d.slug, 'seikoukan');
+  assert.equal(d.privacy_policy, 'Aviso para registro');
+  assert.equal((await api('get', '/account/dojos/no-existe/registration')).status, 404);
+  await pool.query("UPDATE dojos SET self_registration = 'closed' WHERE id = 1");
+  assert.equal((await api('get', '/account/dojos/seikoukan/registration')).status, 404, 'cerrado = igual que no existe');
+  await pool.query("UPDATE dojos SET self_registration = 'approval' WHERE id = 1");
+
+  const base = { dojo_slug: 'seikoukan', password: 'Registro-2026!', first_name: 'Nueva', privacy_accepted: true, privacy_version: d.privacy_version };
+  const minor = await api('post', '/account/register', null, { ...base, email: 'menor@x.mx', date_of_birth: '2015-01-01' });
+  assert.equal(minor.body.code, 'MINOR_NEEDS_GUARDIAN');
+  assert.equal((await api('post', '/account/register', null, { ...base, email: 'vieja@x.mx', privacy_version: '0.1' })).status, 409);
+
+  const r = ok(await api('post', '/account/register', null, { ...base, email: 'nueva@x.mx', date_of_birth: '1990-05-05', image_rights: false, sensitive_data: true }), 201);
+  assert.deepEqual((await consentsOf(r.user_id)).map((c) => [c.document, c.version, c.accepted]),
+    [['privacy_notice', d.privacy_version, 1], ['image_rights', d.privacy_version, 0], ['sensitive_data', d.privacy_version, 1]]);
+});

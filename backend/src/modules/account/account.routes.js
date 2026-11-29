@@ -60,6 +60,8 @@ account.post('/register', limiter, validate({
     language: z.enum(['es', 'en']).optional(),
     privacy_accepted: z.literal(true, { message: 'Debes aceptar el aviso de privacidad' }),
     privacy_version: z.string().max(10).optional(),
+    image_rights: z.boolean().optional(),
+    sensitive_data: z.boolean().optional(),
   }),
 }), async (req, res) => {
   res.status(201).json({ status: 'success', data: await service.register(req.valid.body, { ip: req.ip }) });
@@ -96,6 +98,20 @@ account.get('/password/consents', validate({
 });
 
 // Página de inicio de sesión de un dojo: marca, colores, si acepta registros
+// Registro en la app: ¿ese dojo acepta registros? Responde igual (404) si no existe, si no acepta
+// registros o si aún no publica su aviso de privacidad: no revela más de lo necesario.
+account.get('/dojos/:slug/registration', limiter, validate({ params: z.object({ slug: z.string().trim().toLowerCase().max(60) }) }),
+  async (req, res) => {
+    const d = await one(pool,
+      `SELECT slug, name, short_name, logo_url, color_primary, color_bg, color_text, color_nav, color_nav_text, language,
+              self_registration, privacy_policy, COALESCE(NULLIF(privacy_version, ''), '1.0') AS privacy_version
+         FROM dojos
+        WHERE slug = :slug AND status IN ('trial','active') AND self_registration <> 'closed'
+          AND privacy_policy IS NOT NULL AND TRIM(privacy_policy) <> ''`, { slug: req.valid.params.slug });
+    if (!d) return res.status(404).json({ status: 'error', code: 'NOT_FOUND', message: 'No encontramos ese dojo' });
+    ok(res, d);
+  });
+
 account.get('/dojos/:slug', validate({ params: z.object({ slug: z.string().max(60) }) }), async (req, res) => {
   const d = await one(pool,
     `SELECT id, slug, name, short_name, logo_url, color_primary, color_secondary, color_accent, color_bg, color_text, color_nav, color_nav_text, language,

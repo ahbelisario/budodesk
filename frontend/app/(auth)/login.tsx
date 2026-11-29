@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Platform, TextInput, View } from 'react-native';
 import { Link, Redirect } from 'expo-router';
 import { useSession } from '@/session/SessionProvider';
 import { usePublicDojo } from '@/session/usePublicDojo';
@@ -61,8 +61,16 @@ export default function Login() {
           </Link>
         </View>
         <Button label={t('auth.signIn')} onPress={submit} loading={busy} disabled={!identifier.trim() || !password} fullWidth />
-        {/* En budodesk.com (sin dojo en la dirección): invitación a registrar un dojo */}
-        {!slug ? (
+        {/* Alumnos nuevos: registro con el código del dojo */}
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <Text variant="small" color={palette.ink2}>{t('auth.noAccount')}</Text>
+          <Link href={(slug ? `/register?dojo=${encodeURIComponent(slug)}` : '/register') as never}>
+            <Text variant="smallStrong" style={{ textDecorationLine: 'underline' }}>{t('auth.register')}</Text>
+          </Link>
+        </View>
+        {/* En budodesk.com (sin dojo en la dirección): invitación a registrar un dojo. En la app nativa no:
+            los planes de BudoDesk se contratan en la web. */}
+        {!slug && Platform.OS === 'web' ? (
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
             <Text variant="small" color={palette.ink2}>{t('signup.ownDojo')}</Text>
             <Link href="/signup"><Text variant="smallStrong" style={{ textDecorationLine: 'underline' }}>{t('signup.ownDojoLink')}</Text></Link>

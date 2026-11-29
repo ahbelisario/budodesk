@@ -87,10 +87,22 @@ async function sendVerification(userId, dojoId) {
  */
 async function register(b, { ip }) {
   const dojo = await one(pool,
-    `SELECT id, self_registration, privacy_version, language FROM dojos WHERE slug = :slug AND status IN ('trial','active')`,
-    { slug: b.dojo_slug });
+    `SELECT id, self_registration, COALESCE(NULLIF(privacy_version, ''), '1.0') AS privacy_version, language,
+            (privacy_policy IS NOT NULL AND TRIM(privacy_policy) <> '') AS has_privacy
+       FROM dojos WHERE slug = :slug AND status IN ('trial','active')`,
+    { slug: String(b.dojo_slug).toLowerCase() });
   if (!dojo) throw badRequest('Dojo no encontrado');
   if (dojo.self_registration === 'closed') throw forbidden('Este dojo no acepta registros en línea', 'REGISTRATION_CLOSED');
+  // Sin aviso de privacidad publicado no hay nada que aceptar: no se abren registros
+  if (!dojo.has_privacy) throw forbidden('Este dojo todavía no acepta registros en línea', 'REGISTRATION_CLOSED');
+  if (b.privacy_version && b.privacy_version !== dojo.privacy_version) {
+    throw new AppError(409, 'LEGAL_VERSION_CHANGED', 'El aviso de privacidad del dojo cambió; vuelve a cargar la página');
+  }
+  // Menores de edad: los registra su madre, padre o tutor (o el dojo), no ellos mismos
+  if (b.date_of_birth) {
+    const [[{ minor }]] = await pool.query('SELECT :d > CURDATE() - INTERVAL 18 YEAR AS minor', { d: b.date_of_birth });
+    if (minor) throw new AppError(400, 'MINOR_NEEDS_GUARDIAN', 'Si eres menor de edad, pide a tu madre, padre o tutor que te registre, o pídeselo a tu dojo');
+  }
   await validatePassword(b.password);
 
   const exists = await one(pool, 'SELECT id FROM users WHERE email = :e', { e: b.email });
@@ -108,7 +120,13 @@ async function register(b, { ip }) {
     await conn.query('INSERT INTO user_settings (user_id, language, last_dojo_id) VALUES (:uid, :lang, :d)',
       { uid, lang: b.language ?? dojo.language, d: dojo.id });
     await joinDojo(conn, uid, dojo);
-    await recordConsent(conn, { userId: uid, dojoId: dojo.id, version: b.privacy_version ?? dojo.privacy_version ?? '1.0', ip });
+    await recordConsent(conn, { userId: uid, dojoId: dojo.id, version: dojo.privacy_version, ip });
+    const consents = require('../legal/consents.service');
+    for (const document of ['image_rights', 'sensitive_data']) {
+      if (typeof b[document] === 'boolean') {
+        await consents.record(conn, { userId: uid, dojoId: dojo.id, document, version: dojo.privacy_version, accepted: b[document], ip });
+      }
+    }
     return uid;
   });
 

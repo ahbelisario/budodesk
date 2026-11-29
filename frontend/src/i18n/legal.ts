@@ -56,6 +56,8 @@ export const legalEs = {
   sFromTemplate: 'Basado en: %{name}',
   sNextVersion: 'Al guardar se publicará como versión %{v} y se pedirá aceptarla otra vez.',
   sPreview: 'Ver como lo verán los alumnos',
+  sRegNeedsPrivacy: 'Nadie podrá registrarse hasta que publiques el aviso de privacidad del dojo (pestaña Legal).',
+  sRegCode: 'Para registrarse en la app, los alumnos escriben el código de tu dojo: %{code}',
 
   // Detalle del miembro
   memberTitle: 'Avisos aceptados',
@@ -126,6 +128,8 @@ export const legalEn: typeof legalEs = {
   sFromTemplate: 'Based on: %{name}',
   sNextVersion: 'Saving will publish it as version %{v} and ask members to accept it again.',
   sPreview: 'See it as students will',
+  sRegNeedsPrivacy: "Nobody can sign up until you publish the dojo's privacy notice (Legal tab).",
+  sRegCode: "To sign up in the app, students type your dojo's code: %{code}",
 
   memberTitle: 'Accepted notices',
   memberNone: "Has not accepted any of this dojo's notices yet.",

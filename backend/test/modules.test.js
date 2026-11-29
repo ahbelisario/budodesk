@@ -633,6 +633,7 @@ describe('dashboard', () => {
 // ===========================================================================
 describe('cuenta: registro, verificación, contraseña', () => {
   test('registro con aprobación → miembro pendiente; no entra hasta verificar el correo', async () => {
+    await pool.query("UPDATE dojos SET privacy_policy = 'Aviso del dojo' WHERE slug = 'seikoukan'"); // sin aviso no hay registro
     const r = ok(await request(app).post('/api/v2/account/register').send({
       dojo_slug: 'seikoukan', email: 'registro@x.mx', password: 'unaContraseña1', first_name: 'Reg', privacy_accepted: true,
     }), 201);

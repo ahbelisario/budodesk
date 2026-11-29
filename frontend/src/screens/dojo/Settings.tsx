@@ -330,6 +330,10 @@ function ClassesTab({ base, onSaved }: { base: DojoSettings; onSaved: (d: DojoSe
         <Text variant="bodyStrong">{dt('signup')}</Text>
         <Select label={dt('f_selfReg')} value={f.v.self_registration ?? null} onChange={(x) => x && f.set('self_registration')(x)}
           options={(['closed', 'approval', 'open'] as const).map((k) => ({ value: k, label: dt(`reg_${k}`) }))} />
+        {f.v.self_registration !== 'closed' && !base.privacy_policy?.trim()
+          ? <Notice tone="warning">{t('legal.sRegNeedsPrivacy')}</Notice> : null}
+        {f.v.self_registration !== 'closed' && base.privacy_policy?.trim()
+          ? <Text variant="small" color={palette.ink2}>{t('legal.sRegCode', { code: base.slug })}</Text> : null}
       </Card>
       <SaveBar busy={busy} msg={msg} onSave={save} />
       <LocationsCard />

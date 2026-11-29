@@ -75,6 +75,7 @@ describe('plan Básico', () => {
   });
 
   test('el autorregistro con el dojo lleno queda pendiente', async () => {
+    await pool.query("UPDATE dojos SET privacy_policy = 'Aviso del dojo' WHERE slug = 'seikoukan'"); // sin aviso no hay registro
     const r = ok(await api('post', '/account/register', null, {
       dojo_slug: 'seikoukan', email: 'nuevo@alumno.mx', password: 'Alumno-Nuevo-2026', first_name: 'Nuevo', privacy_accepted: true,
     }), 201);

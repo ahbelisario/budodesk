@@ -305,6 +305,23 @@ por omisión).
   acepta por sus menores. Todo queda en `user_consents` (versión, fecha, IP).
 - Los textos son un punto de partida: revisarlos con un abogado antes de usarlos.
 
+## App nativa (iPhone y Android)
+
+- Se compila con EAS desde `frontend/` (`eas.json`). La app usa el API en
+  `https://app.budodesk.com` (cualquier subdominio sirve; debe responder
+  `/api/v2/health`). Para cambiarlo: `EXPO_PUBLIC_API_URL` en `eas.json`.
+- Primera vez: `npx eas-cli login` y `npx eas-cli init` (agrega el projectId a `app.json`).
+- Android de prueba: `npx eas-cli build --profile preview --platform android` → APK
+  que se instala directo.
+- iPhone: `npx eas-cli build --profile production --platform ios` y
+  `npx eas-cli submit --platform ios` → TestFlight.
+- En la app se entra solo con correo y contraseña (el servidor sabe el dojo). Para
+  registrarse se escribe el código del dojo; solo responde si el dojo acepta
+  registros y ya publicó su aviso de privacidad. El registro de dojos nuevos y los
+  planes no aparecen en la app nativa.
+- Google Play, cuenta personal: antes de publicar hace falta una prueba cerrada con
+  12 testers durante 14 días seguidos.
+
 ## Nunca
 
 - `docker compose down -v` en producción: borra el volumen con la base de datos.
