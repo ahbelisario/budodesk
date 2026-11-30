@@ -7,6 +7,14 @@ Formato: `MAYOR.MENOR.PARCHE`.
 
 Cada versión se crea con `./release.sh` y queda marcada en git como `vX.Y.Z`.
 
+## [1.1.0] - 2026-11-29
+
+- Soporte: casos que abre el dojo y atiende BudoDesk
+- Ayuda: manual de uso dentro de la app
+- Grados y exámenes opcional por dojo
+- Logo del dojo más grande y según su forma
+- App nativa: configuración de EAS y registro de alumnos con el código del dojo
+
 ## [1.0.29] - 2026-11-28
 
 - deploy.sh config pide el contacto y los datos legales de BudoDesk
