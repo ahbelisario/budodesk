@@ -177,6 +177,14 @@ function AccountTab() {
 
   return (
     <View style={{ gap: space.lg }}>
+      {/* En celular los alumnos no tienen "Más": la ayuda se abre desde aquí */}
+      <Pressable accessibilityRole="link" onPress={() => router.push('/help' as never)}>
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <Icon name="help-circle" size={20} color={palette.ink2} />
+          <Text variant="bodyStrong" style={{ flex: 1 }}>{t('nav.help')}</Text>
+          <Icon name="chevron-right" size={18} color={palette.ink3} />
+        </Card>
+      </Pressable>
       <Card>
         <SectionHeader title={t('common.language')} />
         <View style={{ flexDirection: 'row', gap: space.xs }}>

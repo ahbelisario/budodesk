@@ -14,6 +14,7 @@ import { useIsWide } from '../../navigation/AppShell';
 import { t, useLanguage } from '../../i18n';
 import { dayShort, dayShortTs, fullName, money } from '../../utils/format';
 import { ChargeStatus, MsStatus, bt, dueLabel, planCycle } from './bits';
+import { HelpTitle } from '../../screens/help/Help';
 
 export function MyPayments() {
   useLanguage();
@@ -38,7 +39,7 @@ export function MyPayments() {
 
   return (
     <Screen maxWidth={1000} onRefresh={reload}>
-      <Text variant="title" accessibilityRole="header">{bt('myPayments')}</Text>
+      <HelpTitle title={bt('myPayments')} slug="alumno-pagos" />
       {account.error ? <Notice tone="danger">{account.error}</Notice> : null}
 
       {/* Saldo */}

@@ -91,6 +91,7 @@ export const en: Shape<typeof es> = {
     profile: 'Profile',
     notifications: 'Notifications',
     switchDojo: 'Switch dojo',
+    help: 'Help',
     viewAs: 'View as',
     me: 'Me',
   },

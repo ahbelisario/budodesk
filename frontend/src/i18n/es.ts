@@ -87,6 +87,7 @@ export const es = {
     profile: 'Perfil',
     notifications: 'Notificaciones',
     switchDojo: 'Cambiar de dojo',
+    help: 'Ayuda',
     viewAs: 'Ver como',
     me: 'Yo',
   },

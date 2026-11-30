@@ -14,6 +14,7 @@ import { t, useLanguage } from '../../i18n';
 import { dayLong, dayShort, hm, money, dayYear } from '../../utils/format';
 import { ViewAs } from '../StudentHome';
 import { CandidateBadge, rt } from './bits';
+import { HelpTitle } from '../../screens/help/Help';
 
 const REQ_TONE = { pending: 'neutral', in_progress: 'warning', approved: 'success' } as const;
 const CATS = ['technique', 'kata', 'sparring', 'theory', 'conduct', 'other'];
@@ -113,7 +114,7 @@ export function MyProgress() {
 
   return (
     <Screen maxWidth={1000} onRefresh={() => { progress.reload(); exams.reload(); }}>
-      <Text variant="title" accessibilityRole="header">{rt('progress')}</Text>
+      <HelpTitle title={rt('progress')} slug="alumno-progreso" />
       <ViewAs />
       {progress.error ? <Notice tone="danger">{progress.error}</Notice> : null}
       {progress.loading ? <Loading /> : discs.length === 0 ? (

@@ -24,6 +24,7 @@ import { dt } from './Announcements';
 import { OnlinePayments } from './OnlinePayments';
 import { legalApi, type LegalTemplate, type RenderedTemplate } from '../../api/legal';
 import { LegalText } from '../../ui/LegalText';
+import { HelpTitle } from '../../screens/help/Help';
 
 type Msg = { tone: 'success' | 'danger'; text: string } | null;
 type TabKey = 'general' | 'look' | 'classes' | 'payments' | 'legal' | 'activity';
@@ -567,7 +568,7 @@ export function Settings() {
 
   return (
     <Screen maxWidth={900}>
-      <Text variant="title" accessibilityRole="header">{dt('settings')}</Text>
+      <HelpTitle title={dt('settings')} slug="ajustes" />
       <Tabs value={tab} onChange={setTab} tabs={(['general', 'look', 'classes', 'payments', 'legal', 'activity'] as const).map((k) => ({ key: k, label: dt(`tab_${k}`) }))} />
       <View key={tab}>
         {tab === 'general' ? <GeneralTab base={data.data} onSaved={onSaved} /> : null}

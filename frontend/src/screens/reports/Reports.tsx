@@ -13,6 +13,7 @@ import { FinanceTab, ReceivablesTab } from './Finance';
 import { MovementsTab } from './Movements';
 import { AttendanceTab, MembersTab, RanksReportTab } from './Activity';
 import { rt } from './bits';
+import { HelpTitle } from '../../screens/help/Help';
 
 type Tab = 'finance' | 'receivables' | 'movements' | 'members' | 'attendance' | 'ranks';
 const MONEY: Tab[] = ['finance', 'receivables', 'movements'];
@@ -38,7 +39,7 @@ export function Reports() {
 
   return (
     <Screen maxWidth={1200} onRefresh={() => setVersion((v) => v + 1)}>
-      <Text variant="title" accessibilityRole="header">{rt('title')}</Text>
+      <HelpTitle title={rt('title')} slug="reportes" />
       <Tabs value={tab} onChange={setTab} tabs={tabs.map((k) => ({ key: k, label: rt(`tab_${k}`) }))} />
       <React.Fragment key={`${tab}-${version}`}>
         {locked ? (

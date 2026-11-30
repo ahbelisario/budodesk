@@ -15,6 +15,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { useIsWide } from '../../navigation/AppShell';
 import { t, useLanguage } from '../../i18n';
 import { dateTimeShort, dayShort } from '../../utils/format';
+import { HelpTitle } from '../../screens/help/Help';
 
 export const dt = (k: string, o?: Record<string, unknown>) => t(`dojo.${k}`, o);
 type Msg = { tone: 'success' | 'danger'; text: string } | null;
@@ -94,7 +95,7 @@ export function Announcements() {
   return (
     <Screen maxWidth={860} onRefresh={data.reload}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, flexWrap: 'wrap' }}>
-        <Text variant="title" accessibilityRole="header">{dt('announcements')}</Text>
+        <HelpTitle title={dt('announcements')} slug="avisos" />
         {canPost ? <Button label={dt('newAnnouncement')} icon="plus" onPress={() => setDlg({ open: true, item: null })} style={wide ? undefined : { alignSelf: 'stretch', flexGrow: 1 }} /> : null}
       </View>
       {canPost ? <View style={{ maxWidth: 320 }}><SwitchRow label={dt('showExpired')} value={showExpired} onChange={setShowExpired} /></View> : null}

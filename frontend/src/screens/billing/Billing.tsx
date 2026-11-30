@@ -18,6 +18,7 @@ import { dateTimeShort, money } from '../../utils/format';
 import { PaymentDialog } from '../members/BillingTab';
 import { PersonPicker, type PickedPerson } from '../members/PersonPicker';
 import { ChargeStatus, Tile, bt, dueLabel, monthRange } from './bits';
+import { HelpTitle } from '../../screens/help/Help';
 
 type Msg = { tone: 'success' | 'danger' | 'info'; text: string } | null;
 
@@ -311,7 +312,7 @@ export function Billing() {
     <Screen maxWidth={1200} onRefresh={changed}>
       {wide ? (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: space.md }}>
-          <Text variant="title" accessibilityRole="header">{bt('billing')}</Text>
+          <HelpTitle title={bt('billing')} slug="cobranza" />
           <View style={{ flexDirection: 'row', gap: space.xs, flexWrap: 'wrap', flexShrink: 1, justifyContent: 'flex-end' }}>
             {admin ? <Button label={bt('runBilling')} variant="ghost" icon="refresh-cw" loading={running} onPress={run} /> : null}
             <Button label={bt('newCharge')} variant="secondary" icon="file-plus" onPress={() => setChargeOpen(true)} />
@@ -321,7 +322,7 @@ export function Billing() {
       ) : (
         // Celular: la acción principal a todo lo ancho y las secundarias debajo
         <View style={{ gap: space.sm }}>
-          <Text variant="title" accessibilityRole="header">{bt('billing')}</Text>
+          <HelpTitle title={bt('billing')} slug="cobranza" />
           <Button label={bt('registerPayment')} icon="dollar-sign" onPress={() => setPayOpen(true)} />
           <View style={{ flexDirection: 'row', gap: space.xs, flexWrap: 'wrap' }}>
             <Button label={bt('newCharge')} variant="secondary" size="sm" icon="file-plus" onPress={() => setChargeOpen(true)} style={{ flexGrow: 1 }} />

@@ -20,6 +20,7 @@ import { useIsWide } from '../../navigation/AppShell';
 import { t, useLanguage } from '../../i18n';
 import { dayShort, fullName, money } from '../../utils/format';
 import { RankChip, StatusBadge, mt } from './bits';
+import { HelpTitle } from '../../screens/help/Help';
 
 type StatusFilter = MemberStatus | 'all';
 const PAGE = 30;
@@ -132,7 +133,7 @@ export function MemberList() {
     <Screen onRefresh={() => load(1)} refreshing={false}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md, flexWrap: 'wrap' }}>
         <View style={{ gap: 2 }}>
-          <Text variant="title" accessibilityRole="header">{mt('title')}</Text>
+          <HelpTitle title={mt('title')} slug="miembros" />
           {!loading ? <Text variant="small" color={palette.ink2}>{mt('subtitle', { count: total })}</Text> : null}
           {canCreate && limit != null ? (
             <Text variant="small" color={used >= limit ? palette.danger : palette.ink2}>{t('plan.studentsUsage', { current: used, limit, plan: planName })}</Text>

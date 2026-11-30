@@ -96,8 +96,8 @@ function Sidebar() {
   const router = useRouter();
   const pathname = usePathname();
   const { main } = navFor(roles, !!user?.is_superadmin, { ranks: dojo?.feature_ranks !== 0 });
-  const top = main.filter((n) => n.key !== 'settings' && n.key !== 'platform');
-  const bottom = main.filter((n) => n.key === 'settings' || n.key === 'platform');
+  const top = main.filter((n) => n.key !== 'settings' && n.key !== 'platform' && n.key !== 'help');
+  const bottom = main.filter((n) => n.key === 'settings' || n.key === 'platform' || n.key === 'help');
   const mainRole = roles.includes('owner') ? 'owner' : roles.includes('admin') ? 'admin' : roles[0];
   // Logo ancho: arriba, a todo lo ancho, con el nombre debajo
   const [wideSide, setWideSide] = useState(() => isWideLogo(logoUri(dojo?.logo_url)));

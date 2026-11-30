@@ -14,6 +14,7 @@ import { dayShort, money } from '../../utils/format';
 import { applyDiscount } from '../../api/billing';
 import { MsStatus, bt } from './bits';
 import { DiscountsTab, PlansTab } from './CatalogTabs';
+import { HelpTitle } from '../../screens/help/Help';
 
 type Filter = 'current' | 'past_due' | 'expiring' | 'cancelled' | 'expired' | 'all';
 
@@ -88,7 +89,7 @@ export function Memberships() {
   const [tab, setTab] = useState<'memberships' | 'plans' | 'discounts'>((params.tab as never) || 'memberships');
   return (
     <Screen maxWidth={1200}>
-      <Text variant="title" accessibilityRole="header">{bt('memberships')}</Text>
+      <HelpTitle title={bt('memberships')} slug="membresias" />
       <Tabs value={tab} onChange={setTab} tabs={[
         { key: 'memberships', label: bt('tab_memberships') }, { key: 'plans', label: bt('tab_plans') }, { key: 'discounts', label: bt('tab_discounts') },
       ]} />

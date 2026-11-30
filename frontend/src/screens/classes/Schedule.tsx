@@ -23,6 +23,7 @@ import { dayLong, dayShort, hm, weekdayShort } from '../../utils/format';
 import { ViewAs } from '../StudentHome';
 import { useClassOptions, SessionDialog } from './ClassForms';
 import { SessionBlock, ageLabel, ct, myBookingBadge, spotsLabel, statusBadge } from './bits';
+import { HelpTitle } from '../../screens/help/Help';
 
 type Msg = { tone: 'success' | 'danger' | 'info'; text: string } | null;
 
@@ -158,7 +159,7 @@ export function Schedule() {
     <Screen maxWidth={1400} onRefresh={data.reload}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md, flexWrap: 'wrap' }}>
         <View style={{ gap: 2 }}>
-          <Text variant="title" accessibilityRole="header">{ct('title')}</Text>
+          <HelpTitle title={ct('title')} slug="clases" />
           {!listMode ? <Text variant="small" color={palette.ink2}>{ct('week', { from: dayShort(monday), to: dayShort(sunday) })}</Text> : null}
         </View>
         {manage ? (
