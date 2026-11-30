@@ -7,6 +7,10 @@ Formato: `MAYOR.MENOR.PARCHE`.
 
 Cada versión se crea con `./release.sh` y queda marcada en git como `vX.Y.Z`.
 
+## [1.1.1] - 2026-11-30
+
+- Logo en computadora: regresa a 40 px en la barra lateral
+
 ## [1.1.0] - 2026-11-29
 
 - Soporte: casos que abre el dojo y atiende BudoDesk
