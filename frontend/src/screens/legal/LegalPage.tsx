@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { legalApi, type DojoPrivacy, type PlatformLegal } from '../../api/legal';
@@ -19,6 +19,7 @@ const lt = (k: string, o?: Record<string, unknown>) => t(`legal.${k}`, o);
 /** /privacidad — documentos de BudoDesk y, si se abre desde un dojo, su aviso */
 export function LegalPage() {
   useLanguage();
+  const narrow = useWindowDimensions().width < 768; // celular: logo más grande
   const lang = getLanguage();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ dojo?: string; doc?: Doc }>();
@@ -50,7 +51,7 @@ export function LegalPage() {
         contentContainerStyle={{ padding: space.lg, paddingTop: space.lg + insets.top, paddingBottom: space.xxl + insets.bottom }}>
         <View style={{ width: '100%', maxWidth: 820, alignSelf: 'center', gap: space.lg }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <DojoBrand dojo={dojo ?? null} size={52} />
+            <DojoBrand dojo={dojo ?? null} size={narrow ? 52 : 44} />
             <LanguageSwitch />
           </View>
           <Pressable accessibilityRole="link" onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as never))}

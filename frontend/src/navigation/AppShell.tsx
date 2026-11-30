@@ -107,7 +107,7 @@ function Sidebar() {
   return (
     <View style={{ width: 248, backgroundColor: palette.nav, paddingVertical: space.lg, paddingHorizontal: space.md, gap: space.lg }}>
       <View style={{ flexDirection: wideSide ? 'column' : 'row', alignItems: wideSide ? 'flex-start' : 'center', gap: wideSide ? 8 : 12, paddingHorizontal: 8 }}>
-        <DojoMark size={wideSide ? 56 : 52} maxWidth={200} onRatio={(r) => setWideSide(r >= 2)} />
+        <DojoMark size={40} maxWidth={200} onRatio={(r) => setWideSide(r >= 2)} />
         <View style={{ flex: wideSide ? undefined : 1, alignSelf: 'stretch' }}>
           <Text variant="bodyStrong" color={palette.navText} numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: 16 }}>{dojo?.short_name || dojo?.name}</Text>
           {dojos.length > 1 || dojo?.support ? (

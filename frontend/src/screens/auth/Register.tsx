@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { api, ApiError } from '../../api/client';
 import type { PublicDojo } from '../../api/types';
@@ -40,6 +40,7 @@ function isMinor(dob: string | null) {
 /** Registro de un alumno: código del dojo → datos + aviso de privacidad → confirmar el correo */
 export function Register() {
   useLanguage();
+  const narrow = useWindowDimensions().width < 768; // celular: logo más grande
   const params = useLocalSearchParams<{ dojo?: string }>();
   const policy = usePasswordPolicy();
   const [code, setCode] = useState('');
@@ -141,7 +142,7 @@ export function Register() {
               borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface }}>
               <View style={{ flex: 1, gap: 4 }}>
                 <Text variant="caption" color={palette.ink3}>{rt('isYourDojo')}</Text>
-                <DojoBrand dojo={dojo} size={52} />
+                <DojoBrand dojo={dojo} size={narrow ? 52 : 44} />
               </View>
               <Pressable accessibilityRole="button" onPress={() => { setDojo(null); setPrivacy(false); }} hitSlop={8}>
                 <Text variant="smallStrong" style={{ textDecorationLine: 'underline' }}>{rt('change')}</Text>
