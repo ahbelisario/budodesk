@@ -21,7 +21,7 @@ async function listUserDojos(executor, userId) {
   const [rows] = await executor.query(
     `SELECT d.id, d.slug, d.name, d.short_name, d.logo_url,
             d.color_primary, d.color_secondary, d.color_accent, d.color_bg, d.color_text, d.color_nav, d.color_nav_text,
-            d.status, DATE_FORMAT(d.trial_ends_at, '%Y-%m-%d') AS trial_ends_at, d.timezone,
+            d.feature_ranks, d.status, DATE_FORMAT(d.trial_ends_at, '%Y-%m-%d') AS trial_ends_at, d.timezone,
             GROUP_CONCAT(r.role ORDER BY r.role) AS roles
        FROM dojo_members m
        JOIN dojos d             ON d.id = m.dojo_id
@@ -37,7 +37,7 @@ async function listUserDojos(executor, userId) {
 async function supportDojo(executor, dojoId) {
   if (!dojoId) return null;
   const d = await one(executor,
-    `SELECT id, slug, name, short_name, logo_url, color_primary, color_secondary, color_accent, color_bg, color_text, color_nav, color_nav_text, status,
+    `SELECT id, slug, name, short_name, logo_url, color_primary, color_secondary, color_accent, color_bg, color_text, color_nav, color_nav_text, feature_ranks, status,
             DATE_FORMAT(trial_ends_at, '%Y-%m-%d') AS trial_ends_at, timezone
        FROM dojos WHERE id = :id`, { id: dojoId });
   return d ? { ...d, roles: expandRoles(['owner']), support: true } : null;

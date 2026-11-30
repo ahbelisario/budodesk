@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { classesApi, addDaysYmd, mondayOf, type RosterEntry, type Session, type SessionDetail as Detail } from '../../api/classes';
-import { useSession } from '../../session/SessionProvider';
+import { useRanksEnabled, useSession } from '../../session/SessionProvider';
 import { useApi } from '../../utils/useApi';
 import { errorMessage } from '../../utils/errors';
 import { Screen } from '../../ui/Screen';
@@ -84,6 +84,7 @@ function Segmented({ value, onChange, disabled }: { value: Mark; onChange: (v: M
 }
 
 function Roster({ s, onChanged }: { s: Detail; onChanged: () => void }) {
+  const ranksOn = useRanksEnabled();
   const router = useRouter();
   const wide = useIsWide();
   const roster = s.roster ?? [];
@@ -134,7 +135,7 @@ function Roster({ s, onChanged }: { s: Detail; onChanged: () => void }) {
               {r.has_medical_notes ? <View accessibilityLabel={ct('medical')}><Icon name="alert-triangle" size={14} color={palette.danger} /></View> : null}
             </View>
             <Text variant="caption" color={palette.ink2} numberOfLines={1}>
-              {[r.rank_name, r.age != null ? t('members.age', { count: r.age }) : null, r.checkin_method === 'qr' && r.checked_in_at ? `${ct('viaCode')} ${dateTimeShort(r.checked_in_at).split(', ').pop()}` : null].filter(Boolean).join(' · ')}
+              {[ranksOn ? r.rank_name : null, r.age != null ? t('members.age', { count: r.age }) : null, r.checkin_method === 'qr' && r.checked_in_at ? `${ct('viaCode')} ${dateTimeShort(r.checked_in_at).split(', ').pop()}` : null].filter(Boolean).join(' · ')}
             </Text>
           </View>
         </Pressable>

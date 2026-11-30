@@ -95,7 +95,7 @@ function Sidebar() {
   const { dojo, dojos, user, roles, logout } = useSession();
   const router = useRouter();
   const pathname = usePathname();
-  const { main } = navFor(roles, !!user?.is_superadmin);
+  const { main } = navFor(roles, !!user?.is_superadmin, { ranks: dojo?.feature_ranks !== 0 });
   const top = main.filter((n) => n.key !== 'settings' && n.key !== 'platform');
   const bottom = main.filter((n) => n.key === 'settings' || n.key === 'platform');
   const mainRole = roles.includes('owner') ? 'owner' : roles.includes('admin') ? 'admin' : roles[0];
@@ -146,12 +146,12 @@ function Sidebar() {
 }
 
 function TabBar() {
-  const { roles, user } = useSession();
+  const { roles, user, dojo } = useSession();
   const { accent } = useTheme();
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const { tabs, more, staff } = navFor(roles, !!user?.is_superadmin);
+  const { tabs, more, staff } = navFor(roles, !!user?.is_superadmin, { ranks: dojo?.feature_ranks !== 0 });
   const items: NavItem[] = staff ? [...tabs, { key: 'more', href: '/more', label: 'Más', icon: 'menu' }] : tabs;
   const moreActive = staff && more.some((m) => isActive(pathname, m.href));
 

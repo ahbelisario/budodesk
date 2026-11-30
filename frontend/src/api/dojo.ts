@@ -18,7 +18,7 @@ export type DojoSettings = {
   facebook_url: string | null; instagram_url: string | null; tiktok_url: string | null; currency: string; timezone: string; language: 'es' | 'en';
   color_primary: string | null; color_secondary: string | null; color_accent: string | null;
   color_bg: string | null; color_text: string | null; color_nav: string | null; color_nav_text: string | null;
-  booking_cancel_hours: number; booking_window_days: number; require_membership_to_book: number;
+  booking_cancel_hours: number; booking_window_days: number; require_membership_to_book: number; feature_ranks: number;
   legal_name: string | null; tax_id: string | null; self_registration: 'closed' | 'approval' | 'open';
   privacy_policy: string | null; privacy_version: string | null; privacy_template: string | null; privacy_updated_at: string | null;
   terms_conditions: string | null; plan: string; status: string; trial_ends_at: string | null;
@@ -66,7 +66,7 @@ export const dojoApi = {
   markRead: (ids?: number[]) => api.post('/notifications/read', ids ? { ids } : { all: true }),
 
   settings: () => api.get<DojoSettings>('/dojo'),
-  updateSettings: (b: Partial<Omit<DojoSettings, 'require_membership_to_book'>> & { require_membership_to_book?: boolean; privacy_minor_change?: boolean }) => api.patch<DojoSettings>('/dojo', b),
+  updateSettings: (b: Partial<Omit<DojoSettings, 'require_membership_to_book' | 'feature_ranks'>> & { require_membership_to_book?: boolean; feature_ranks?: boolean; privacy_minor_change?: boolean }) => api.patch<DojoSettings>('/dojo', b),
   paymentSettings: () => api.get<PaymentSettings>('/dojo/payment-settings'),
   updateOnlineSettings: (b: OnlineSettingsPatch) => api.patch<PaymentSettings>('/dojo/payment-settings', b),
   testProvider: (provider: 'paypal' | 'mercadopago', b: ProviderTest) =>

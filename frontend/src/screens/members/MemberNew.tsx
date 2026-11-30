@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { membersApi, type DisciplineDef } from '../../api/members';
 import { ApiError } from '../../api/client';
 import type { Role } from '../../api/types';
-import { useSession } from '../../session/SessionProvider';
+import { useRanksEnabled, useSession } from '../../session/SessionProvider';
 import { useApi } from '../../utils/useApi';
 import { errorMessage } from '../../utils/errors';
 import { Screen } from '../../ui/Screen';
@@ -51,6 +51,7 @@ export function MemberNew() {
   useLanguage();
   const router = useRouter();
   const { hasRole } = useSession();
+  const ranksOn = useRanksEnabled();
   const structure = useApi(() => membersApi.structure(), []);
   const disciplines = structure.data ?? [];
 
@@ -141,7 +142,7 @@ export function MemberNew() {
         <Field label={mt('notes')} value={notes} onChangeText={setNotes} hint={mt('notesHint')} multiline style={{ minHeight: 72, paddingVertical: 12, textAlignVertical: 'top' }} />
       </Card>
 
-      {roles.includes('student') && disciplines.length ? (
+      {ranksOn && roles.includes('student') && disciplines.length ? (
         <Card style={{ gap: space.md }}>
           <View style={{ gap: 2 }}>
             <Text variant="bodyStrong" accessibilityRole="header">{mt('sectionRanks')}</Text>

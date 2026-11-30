@@ -7,7 +7,7 @@ import { Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { membersApi, type MemberRow, type MemberStatus, type DisciplineDef } from '../../api/members';
 import type { Role } from '../../api/types';
-import { useSession } from '../../session/SessionProvider';
+import { useRanksEnabled, useSession } from '../../session/SessionProvider';
 import { useApi } from '../../utils/useApi';
 import { errorMessage } from '../../utils/errors';
 import { Screen } from '../../ui/Screen';
@@ -31,6 +31,7 @@ function useDebounced<T>(v: T, ms = 300) {
 }
 
 function Row({ m, wide, financial, onPress }: { m: MemberRow; wide: boolean; financial: boolean; onPress: () => void }) {
+  const ranksOn = useRanksEnabled();
   const name = fullName(m);
   const owes = financial && (m.balance_due ?? 0) > 0;
   const meta = [
@@ -54,7 +55,7 @@ function Row({ m, wide, financial, onPress }: { m: MemberRow; wide: boolean; fin
           {meta ? <Text variant="caption" color={palette.ink2} numberOfLines={1}>{meta}</Text> : null}
           {!wide ? (
             <View style={{ gap: 4, marginTop: 2 }}>
-              {m.ranks.slice(0, 2).map((r) => <RankChip key={r.discipline_id} r={r} showDiscipline={m.ranks.length > 1} />)}
+              {ranksOn ? m.ranks.slice(0, 2).map((r) => <RankChip key={r.discipline_id} r={r} showDiscipline={m.ranks.length > 1} />) : null}
               <Text variant="caption" color={owes ? palette.danger : palette.ink2} numberOfLines={1}>
                 {[membership, owes ? mt('owes', { amount: money(m.balance_due) }) : null].filter(Boolean).join(' · ')}
               </Text>
@@ -63,10 +64,10 @@ function Row({ m, wide, financial, onPress }: { m: MemberRow; wide: boolean; fin
         </View>
         {wide ? (
           <>
-            <View style={{ flex: 1.6, minWidth: 0, gap: 4 }}>
+            {ranksOn ? <View style={{ flex: 1.6, minWidth: 0, gap: 4 }}>
               {m.ranks.length ? m.ranks.slice(0, 2).map((r) => <RankChip key={r.discipline_id} r={r} showDiscipline={m.ranks.length > 1} />)
                 : <Text variant="small" color={palette.ink3}>—</Text>}
-            </View>
+            </View> : null}
             <View style={{ flex: 1.4, minWidth: 0, gap: 2 }}>
               <Text variant="small" numberOfLines={1} color={m.active_membership ? palette.ink : palette.ink3}>{membership}</Text>
               {owes ? <Text variant="caption" color={palette.danger}>{mt('owes', { amount: money(m.balance_due) })}</Text> : null}
@@ -85,6 +86,7 @@ export function MemberList() {
   const router = useRouter();
   const params = useLocalSearchParams<{ status?: string; new?: string }>();
   const { hasRole } = useSession();
+  const ranksOn = useRanksEnabled();
   const wide = useIsWide();
   const canCreate = hasRole('admin', 'staff');
   const financial = hasRole('admin', 'staff');
@@ -187,7 +189,7 @@ export function MemberList() {
             <View style={{ flexDirection: 'row', gap: space.md, paddingHorizontal: space.md, paddingVertical: 10, backgroundColor: palette.paper }}>
               <View style={{ width: 40 }} />
               <Text variant="caption" color={palette.ink2} style={{ flex: 2.2 }}>{mt('firstName')}</Text>
-              <Text variant="caption" color={palette.ink2} style={{ flex: 1.6 }}>{mt('rank')}</Text>
+              {ranksOn ? <Text variant="caption" color={palette.ink2} style={{ flex: 1.6 }}>{mt('rank')}</Text> : null}
               <Text variant="caption" color={palette.ink2} style={{ flex: 1.4 }}>{mt('membership')}</Text>
               <Text variant="caption" color={palette.ink2} style={{ flex: 1.1 }}>{mt('tab_attendance')}</Text>
               <View style={{ width: 8 }} />

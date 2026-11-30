@@ -355,3 +355,31 @@ export function StructureTab() {
     </View>
   );
 }
+
+/** Solo disciplinas (sin grados): Ajustes → Clases cuando el dojo no usa grados y exámenes */
+export function DisciplinesCard() {
+  const [showInactive, setShowInactive] = useState(false);
+  const data = useApi(() => ranksApi.structure(showInactive), [showInactive]);
+  const [edit, setEdit] = useState<DisciplineFull | null | undefined>(undefined);
+  return (
+    <Card style={{ gap: space.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <Text variant="bodyStrong" style={{ flex: 1 }}>{rt('disciplines')}</Text>
+        <Button label={rt('newDiscipline')} icon="plus" variant="secondary" onPress={() => setEdit(null)} />
+      </View>
+      <Text variant="small" color={palette.ink2}>{rt('disciplinesOnlyHint')}</Text>
+      {data.loading && !data.data ? <Loading /> : (data.data ?? []).map((d) => (
+        <Pressable key={d.id} accessibilityRole="button" onPress={() => setEdit(d)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 8, borderTopWidth: 1, borderColor: palette.lineSoft }}>
+          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: d.color ?? palette.ink3 }} />
+          <Text variant="body" style={{ flex: 1 }} color={d.active ? palette.ink : palette.ink3}>{d.name}{d.style ? ` · ${d.style}` : ''}</Text>
+          {!d.active ? <Badge label={rt('inactive')} tone="neutral" /> : null}
+          <Icon name="edit-2" size={16} color={palette.ink3} />
+        </Pressable>
+      ))}
+      <SwitchRow label={rt('showInactive')} value={showInactive} onChange={setShowInactive} />
+      <DisciplineDialog visible={edit !== undefined} d={edit ?? null} onClose={() => setEdit(undefined)}
+        onSaved={() => { setEdit(undefined); data.reload(); }} />
+    </Card>
+  );
+}

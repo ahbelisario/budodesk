@@ -8,7 +8,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { membersApi, profileDiff, type MemberDetail as Member, type DisciplineDef } from '../../api/members';
 import { ApiError } from '../../api/client';
 import type { Role } from '../../api/types';
-import { useSession } from '../../session/SessionProvider';
+import { useRanksEnabled, useSession } from '../../session/SessionProvider';
 import { useApi } from '../../utils/useApi';
 import { errorMessage } from '../../utils/errors';
 import { Screen } from '../../ui/Screen';
@@ -52,7 +52,7 @@ function MedicalAlert({ m }: { m: Member }) {
 }
 
 // ---------------------------------------------------------------------------
-function SummaryTab({ m, financial, go }: { m: Member; financial: boolean; go: (k: TabKey) => void }) {
+function SummaryTab({ m, financial, go, ranks }: { m: Member; financial: boolean; go: (k: TabKey) => void; ranks: boolean }) {
   const wide = useIsWide();
   const att = useApi(() => membersApi.attendance(m.id), [m.id]);
   const link = (k: TabKey, label: string) => (
@@ -61,7 +61,7 @@ function SummaryTab({ m, financial, go }: { m: Member; financial: boolean; go: (
   const box = { flexGrow: 1, flexBasis: wide ? 280 : undefined, minWidth: 0 } as const;
   return (
     <View style={{ flexDirection: wide ? 'row' : 'column', flexWrap: wide ? 'wrap' : 'nowrap', gap: space.lg }}>
-      <Card style={box}>
+      {ranks ? <Card style={box}>
         <SectionHeader title={mt('currentRank')} action={link('ranks', mt('tab_ranks'))} />
         {m.ranks.length === 0 ? <Text color={palette.ink2}>{mt('noRanks')}</Text> : m.ranks.map((r) => (
           <View key={r.discipline_id} style={{ gap: 4 }}>
@@ -71,7 +71,7 @@ function SummaryTab({ m, financial, go }: { m: Member; financial: boolean; go: (
             <Text variant="caption" color={palette.ink2}>{mt('since')} {dayYear(r.since_date)}{r.next_exam_date ? ` · ${mt('nextExam')} ${dayShort(r.next_exam_date)}` : ''}</Text>
           </View>
         ))}
-      </Card>
+      </Card> : null}
       {financial ? (
         <Card style={box}>
           <SectionHeader title={mt('membership')} action={link('billing', mt('tab_billing'))} />
@@ -375,6 +375,7 @@ export function MemberDetail() {
   const params = useLocalSearchParams<{ id: string; tab?: string; created?: string }>();
   const id = Number(params.id);
   const { hasRole, user, startImpersonation } = useSession();
+  const ranksOn = useRanksEnabled();
   const wide = useIsWide();
   const isAdmin = hasRole('admin');
   const isStaff = hasRole('admin', 'staff');
@@ -393,7 +394,8 @@ export function MemberDetail() {
   const m = member.data;
   const tabs = useMemo(() => {
     const list: { key: TabKey; label: string }[] = [
-      { key: 'summary', label: mt('tab_summary') }, { key: 'ranks', label: mt('tab_ranks') },
+      { key: 'summary', label: mt('tab_summary') },
+      ...(ranksOn ? [{ key: 'ranks' as TabKey, label: mt('tab_ranks') }] : []),
     ];
     if (isStaff) list.push({ key: 'billing', label: mt('tab_billing') });
     list.push({ key: 'attendance', label: mt('tab_attendance') }, { key: 'data', label: mt('tab_data') });
@@ -470,7 +472,7 @@ export function MemberDetail() {
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
       <View key={`${tab}-${version}`}>
-        {tab === 'summary' ? <SummaryTab m={m} financial={isStaff} go={setTab} /> : null}
+        {tab === 'summary' ? <SummaryTab m={m} financial={isStaff} go={setTab} ranks={ranksOn} /> : null}
         {tab === 'ranks' ? <RanksTab userId={m.id} canEdit={canRank && m.status === 'active'} canFix={isAdmin} structure={(structure.data ?? []) as DisciplineDef[]} onChanged={() => member.reload()} /> : null}
         {tab === 'billing' && isStaff ? <BillingTab userId={m.id} name={name} onChanged={() => member.reload()} /> : null}
         {tab === 'attendance' ? <AttendanceTab userId={m.id} /> : null}

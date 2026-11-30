@@ -34,9 +34,14 @@ export const NAV: NavItem[] = [
 const STAFF_TABS = ['home', 'members', 'classes', 'billing'];
 const STUDENT_TABS = ['home', 'classes', 'progress', 'payments', 'profile'];
 
-export function navFor(roles: Role[], isSuperadmin = false) {
+/** Menús que dependen de un módulo del dojo (Ajustes): si está apagado no aparecen */
+const FEATURE_KEYS: Record<string, 'ranks'> = { ranks: 'ranks', progress: 'ranks' };
+
+export function navFor(roles: Role[], isSuperadmin = false, features: { ranks?: boolean } = {}) {
   const staff = roles.some((r) => ['owner', 'admin', 'staff', 'instructor'].includes(r));
   const visible = NAV.filter((n) => {
+    const f = FEATURE_KEYS[n.key];
+    if (f && features[f] === false) return false;
     if (n.superadminOnly) return isSuperadmin;
     if (n.studentOnly) return !staff || roles.includes('student') || roles.includes('guardian');
     if (n.roles) return n.roles.some((r) => roles.includes(r));

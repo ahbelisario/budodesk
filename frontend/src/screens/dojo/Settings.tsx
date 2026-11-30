@@ -19,6 +19,7 @@ import { useIsWide } from '../../navigation/AppShell';
 import { t, useLanguage } from '../../i18n';
 import { dateTimeShort, money } from '../../utils/format';
 import { isHex } from '../ranks/bits';
+import { DisciplinesCard } from '../ranks/Structure';
 import { dt } from './Announcements';
 import { OnlinePayments } from './OnlinePayments';
 import { legalApi, type LegalTemplate, type RenderedTemplate } from '../../api/legal';
@@ -44,7 +45,7 @@ function useSettingsForm(base: DojoSettings | undefined) {
     for (const [k, val] of Object.entries(v)) {
       let n = typeof val === 'string' ? val.trim() : val;
       if (n === '' && k !== 'name') n = null;
-      if ((n ?? null) !== ((base as Record<string, unknown>)[k] ?? null)) out[k] = k === 'require_membership_to_book' ? !!n : n;
+      if ((n ?? null) !== ((base as Record<string, unknown>)[k] ?? null)) out[k] = k === 'require_membership_to_book' || k === 'feature_ranks' ? !!n : n;
     }
     return out;
   };
@@ -81,6 +82,11 @@ function GeneralTab({ base, onSaved }: { base: DojoSettings; onSaved: (d: DojoSe
           <Field label={dt('f_legalName')} {...f.txt('legal_name')} />
           <Field label={dt('f_taxId')} {...f.txt('tax_id')} autoCapitalize="characters" />
         </FormGrid>
+      </Card>
+      <Card style={{ gap: space.sm }}>
+        <Text variant="bodyStrong">{dt('s_features')}</Text>
+        <SwitchRow label={dt('f_featureRanks')} hint={dt('f_featureRanksHint')} value={f.v.feature_ranks !== 0}
+          onChange={(x) => f.set('feature_ranks')((x ? 1 : 0) as never)} />
       </Card>
       <Card style={{ gap: space.md }}>
         <Text variant="bodyStrong">{dt('s_contact')}</Text>
@@ -336,6 +342,8 @@ function ClassesTab({ base, onSaved }: { base: DojoSettings; onSaved: (d: DojoSe
           ? <Text variant="small" color={palette.ink2}>{t('legal.sRegCode', { code: base.slug })}</Text> : null}
       </Card>
       <SaveBar busy={busy} msg={msg} onSave={save} />
+      {/* Sin grados y exámenes, las disciplinas (para las clases) se administran aquí */}
+      {base.feature_ranks === 0 ? <DisciplinesCard /> : null}
       <LocationsCard />
     </View>
   );

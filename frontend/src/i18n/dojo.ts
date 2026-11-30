@@ -45,6 +45,9 @@ export const dojoEs = {
   // Ajustes
   settings: 'Ajustes del dojo',
   tab_general: 'General', tab_look: 'Apariencia', tab_classes: 'Clases y alta', tab_payments: 'Cobro', tab_legal: 'Legal', tab_activity: 'Actividad',
+  s_features: 'Funciones del dojo',
+  f_featureRanks: 'Grados y exámenes',
+  f_featureRanksHint: 'Apágalo si tu escuela no maneja grados (gimnasio, yoga…). Se ocultan los menús de grados y exámenes, la pestaña de grados de los miembros y el progreso del alumno. No se borra nada: al encenderlo, todo sigue ahí.',
   s_identity: 'Identidad', s_contact: 'Contacto', s_address: 'Dirección', s_social: 'Redes sociales', s_region: 'Región',
   f_name: 'Nombre del dojo', f_shortName: 'Nombre corto', f_shortNameHint: 'Se usa en el ícono y en espacios pequeños.',
   f_legalName: 'Razón social', f_taxId: 'RFC',
@@ -160,6 +163,9 @@ export const dojoEn: Shape<typeof dojoEs> = {
 
   settings: 'Dojo settings',
   tab_general: 'General', tab_look: 'Appearance', tab_classes: 'Classes & signup', tab_payments: 'Payments', tab_legal: 'Legal', tab_activity: 'Activity',
+  s_features: 'Dojo features',
+  f_featureRanks: 'Ranks and exams',
+  f_featureRanksHint: "Turn it off if your school doesn't use ranks (gym, yoga…). Rank and exam menus, the members' ranks tab and student progress are hidden. Nothing is deleted: turn it back on and everything is still there.",
   s_identity: 'Identity', s_contact: 'Contact', s_address: 'Address', s_social: 'Social media', s_region: 'Region',
   f_name: 'Dojo name', f_shortName: 'Short name', f_shortNameHint: 'Used in the icon and small spaces.',
   f_legalName: 'Legal name', f_taxId: 'Tax ID',

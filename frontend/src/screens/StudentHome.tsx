@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useSession } from '../session/SessionProvider';
+import { useRanksEnabled, useSession } from '../session/SessionProvider';
 import { studentHome, type Booking, type MyMembership, type RankProgress, type Session } from '../api/home';
 import { useApi } from '../utils/useApi';
 import { onlineApi } from '../api/online';
@@ -198,7 +198,8 @@ export function StudentHome() {
   }, [minors, uid, user, hasRole, setActingUser]);
 
   const week = useMemo(thisWeek, []);
-  const progress = useApi(() => studentHome.progress(uid), [uid]);
+  const ranksOn = useRanksEnabled();
+  const progress = useApi(() => (ranksOn ? studentHome.progress(uid) : Promise.resolve(null)), [uid, ranksOn]);
   const upcoming = useApi(() => studentHome.upcoming(uid), [uid]);
   const sessions = useApi(() => studentHome.sessions(uid, week.from, week.to), [uid]);
   const memberships = useApi(() => studentHome.memberships(uid), [uid]);
@@ -270,7 +271,7 @@ export function StudentHome() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, alignItems: 'flex-start' }}>
           {/* Columna 1 */}
           <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 340, minWidth: 0, gap: space.md }}>
-            {progress.data?.disciplines.length ? progress.data.disciplines.map((r) => <RankCard key={r.discipline_id} r={r} />) : (
+            {!ranksOn ? null : progress.data?.disciplines.length ? progress.data.disciplines.map((r) => <RankCard key={r.discipline_id} r={r} />) : (
               <Card dark><Text variant="heading" color="#FFFFFF">{t('home.noRankTitle')}</Text><Text variant="small" color="#D6D2C7">{t('home.noRankBody')}</Text></Card>
             )}
             {next ? (

@@ -5,7 +5,7 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useSession } from '../session/SessionProvider';
+import { useRanksEnabled, useSession } from '../session/SessionProvider';
 import { adminHome, studentHome, type DashboardSummary, type DashboardTodo, type Revenue } from '../api/home';
 import { useApi } from '../utils/useApi';
 import { Screen } from '../ui/Screen';
@@ -112,6 +112,7 @@ function names(list: { first_name: string; last_name: string | null }[], max = 3
 
 function TodoCard({ todo, summary }: { todo: DashboardTodo; summary: DashboardSummary }) {
   const router = useRouter();
+  const ranks = useRanksEnabled();
   const items: TodoItem[] = [];
   if (todo.overdue.length) items.push({
     key: 'overdue', dot: palette.danger,
@@ -122,7 +123,7 @@ function TodoCard({ todo, summary }: { todo: DashboardTodo; summary: DashboardSu
     key: 'pending', dot: '#B45309', title: t('home.todoPending', { count: todo.pending_members.length }),
     body: names(todo.pending_members), action: t('home.review'), href: '/members?status=pending',
   });
-  if (summary.exam_eligible) items.push({
+  if (ranks && summary.exam_eligible) items.push({
     key: 'eligible', dot: palette.info, title: t('home.todoEligible', { count: summary.exam_eligible }),
     body: t('home.todoEligibleBody'), action: t('home.seeList'), href: '/ranks',
   });
@@ -180,6 +181,7 @@ function NextExam({ s }: { s: DashboardSummary }) {
 
 export function AdminHome() {
   const { user, hasRole } = useSession();
+  const ranksOn = useRanksEnabled();
   const router = useRouter();
   const wide = useIsWide();
   const summary = useApi(adminHome.summary);
@@ -246,7 +248,7 @@ export function AdminHome() {
             </View>
             <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 320, minWidth: 0, gap: space.lg }}>
               {todo.data ? <TodoCard todo={todo.data} summary={s} /> : todo.loading ? <Card><Loading /></Card> : null}
-              <NextExam s={s} />
+              {ranksOn ? <NextExam s={s} /> : null}
             </View>
           </View>
         </>

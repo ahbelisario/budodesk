@@ -20,6 +20,8 @@ export type DojoSummary = {
   status?: 'trial' | 'active' | 'expired' | 'suspended' | 'cancelled';
   trial_ends_at?: string | null;
   timezone?: string;
+  /** 0 = el dojo no usa grados ni exámenes (se ocultan) */
+  feature_ranks?: number;
 };
 
 export type User = {

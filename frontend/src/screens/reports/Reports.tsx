@@ -1,7 +1,7 @@
 /** Reportes: el dinero (finanzas, por cobrar, gastos e ingresos) solo para dueño/admin; lo demás para el personal */
 import React, { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { useSession } from '../../session/SessionProvider';
+import { useRanksEnabled, useSession } from '../../session/SessionProvider';
 import { Screen } from '../../ui/Screen';
 import { Card, Text } from '../../ui/primitives';
 import { useSubscription } from '../../session/useSubscription';
@@ -21,9 +21,11 @@ const OTHERS: Tab[] = ['members', 'attendance', 'ranks'];
 export function Reports() {
   useLanguage();
   const { hasRole } = useSession();
+  const ranksOn = useRanksEnabled();
   const admin = hasRole('admin');
   const params = useLocalSearchParams<{ tab?: string }>();
-  const tabs = admin ? [...MONEY, ...OTHERS] : OTHERS;
+  const others = ranksOn ? OTHERS : OTHERS.filter((x) => x !== 'ranks');
+  const tabs = admin ? [...MONEY, ...others] : others;
   const initial = tabs.includes(params.tab as Tab) ? (params.tab as Tab) : tabs[0];
   const [tab, setTab] = useState<Tab>(initial);
   const [version, setVersion] = useState(0);

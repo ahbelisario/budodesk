@@ -35,7 +35,7 @@ dojo.use(authenticate, requireDojo);
 
 const PUBLIC_COLS = `id, slug, name, short_name, logo_url, phone, email, website, address_line1, address_line2, city, state,
   postal_code, country_code, facebook_url, instagram_url, tiktok_url, currency, timezone, language,
-  color_primary, color_secondary, color_accent, color_bg, color_text, color_nav, color_nav_text, booking_cancel_hours, booking_window_days, require_membership_to_book`;
+  color_primary, color_secondary, color_accent, color_bg, color_text, color_nav, color_nav_text, booking_cancel_hours, booking_window_days, require_membership_to_book, feature_ranks`;
 const ADMIN_COLS = `${PUBLIC_COLS}, legal_name, tax_id, self_registration, privacy_policy, privacy_version, privacy_template, privacy_updated_at, terms_conditions,
   plan, status, trial_ends_at, created_at`;
 
@@ -55,6 +55,7 @@ const settingsFields = {
   booking_cancel_hours: z.coerce.number().int().min(0).max(168).optional(),
   booking_window_days: z.coerce.number().int().min(1).max(180).optional(),
   require_membership_to_book: z.boolean().optional(),
+  feature_ranks: z.boolean().optional(),
   self_registration: z.enum(['closed', 'approval', 'open']).optional(),
   privacy_policy: z.string().max(100000).nullish(),
   privacy_version: optStr(10),

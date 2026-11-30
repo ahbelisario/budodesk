@@ -147,3 +147,9 @@ export function useSession() {
   if (!s) throw new Error('useSession fuera de SessionProvider');
   return s;
 }
+
+/** ¿El dojo usa grados y exámenes? (Ajustes → General). Apagado: se ocultan menús, pestañas y tarjetas */
+export function useRanksEnabled() {
+  const { dojo } = useSession();
+  return dojo?.feature_ranks !== 0;
+}

@@ -12,7 +12,7 @@ import { t } from '@/i18n';
 export default function More() {
   const { roles, logout, dojos, user, dojo } = useSession();
   const router = useRouter();
-  const { more } = navFor(roles, !!user?.is_superadmin);
+  const { more } = navFor(roles, !!user?.is_superadmin, { ranks: dojo?.feature_ranks !== 0 });
   const rows = [
     ...more.map((m) => ({ key: m.key, label: t(m.label), icon: m.icon, onPress: () => router.push(m.href as any) })),
     ...(dojos.length > 1 ? [{ key: 'switch', label: t('nav.switchDojo'), icon: 'repeat' as const, onPress: () => router.push('/choose-dojo') }] : []),
