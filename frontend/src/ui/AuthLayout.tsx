@@ -2,10 +2,11 @@
  * Marco de las pantallas públicas (login, contraseña, verificación):
  * panel oscuro con la marca del dojo a la izquierda en pantallas anchas.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Link } from 'expo-router';
+import { DojoLogo, isWideLogo } from './DojoLogo';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { palette, space, WIDE_BREAKPOINT, fonts } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
@@ -47,17 +48,32 @@ export function DojoBrand({ dojo, size = 56, dark }: { dojo: PublicDojo | null; 
     ) : <Image source={budodeskLogo} accessibilityLabel="BudoDesk" style={{ width: size * 3.4, height: size }} contentFit="contain" />;
   }
   const uri = dojo.logo_url ? (dojo.logo_url.startsWith('http') ? dojo.logo_url : `${API_URL}${dojo.logo_url}`) : null;
+  return <DojoBrandInner dojo={dojo} uri={uri} size={size} dark={dark} accent={accent} onAccent={onAccent} />;
+}
+
+/** Logo ancho (ya trae el nombre): arriba y el nombre chico debajo; logo cuadrado: nombre al lado */
+function DojoBrandInner({ dojo, uri, size, dark, accent, onAccent }: {
+  dojo: PublicDojo; uri: string | null; size: number; dark?: boolean; accent: string; onAccent: string;
+}) {
+  const [wide, setWide] = useState(() => isWideLogo(uri));
+  const stack = !!uri && wide;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-      {uri ? <Image source={{ uri }} accessibilityLabel={dojo.name} style={{ width: size, height: size, borderRadius: size / 4 }} contentFit="contain" />
+    <View style={{ flexDirection: stack ? 'column' : 'row', alignItems: stack ? 'flex-start' : 'center', gap: stack ? 6 : 14, flexShrink: 1 }}>
+      {uri ? <DojoLogo uri={uri} height={size} maxWidth={size * 4} label={dojo.name} onRatio={(r) => setWide(r >= 2)} />
         : (
           <View style={{ width: size, height: size, borderRadius: size / 4, backgroundColor: accent, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontFamily: fonts.display, fontSize: size * 0.45 }} color={onAccent}>{(dojo.short_name || dojo.name)[0]?.toUpperCase()}</Text>
           </View>
         )}
       <View style={{ flexShrink: 1 }}>
-        <Text style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 26 }} color={dark ? '#FFFFFF' : palette.ink}>{dojo.short_name || dojo.name}</Text>
-        {dojo.short_name ? <Text variant="small" color={dark ? palette.mutedOnDark : palette.ink2}>{dojo.name}</Text> : null}
+        {stack ? (
+          <Text variant="small" color={dark ? palette.mutedOnDark : palette.ink2}>{dojo.name}</Text>
+        ) : (
+          <>
+            <Text style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 26 }} color={dark ? '#FFFFFF' : palette.ink}>{dojo.short_name || dojo.name}</Text>
+            {dojo.short_name ? <Text variant="small" color={dark ? palette.mutedOnDark : palette.ink2}>{dojo.name}</Text> : null}
+          </>
+        )}
       </View>
     </View>
   );
@@ -96,7 +112,7 @@ export function AuthLayout({ dojo, children, headline, tagline, maxWidth = 420 }
       <View style={{ width: '100%', maxWidth, alignSelf: 'center', gap: space.lg }}>
         {!wide ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.md }}>
-            <DojoBrand dojo={dojo ?? null} size={44} />
+            <DojoBrand dojo={dojo ?? null} size={52} />
             <LanguageSwitch />
           </View>
         ) : null}

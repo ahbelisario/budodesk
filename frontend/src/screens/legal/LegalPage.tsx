@@ -50,7 +50,7 @@ export function LegalPage() {
         contentContainerStyle={{ padding: space.lg, paddingTop: space.lg + insets.top, paddingBottom: space.xxl + insets.bottom }}>
         <View style={{ width: '100%', maxWidth: 820, alignSelf: 'center', gap: space.lg }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <DojoBrand dojo={dojo ?? null} size={44} />
+            <DojoBrand dojo={dojo ?? null} size={52} />
             <LanguageSwitch />
           </View>
           <Pressable accessibilityRole="link" onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as never))}

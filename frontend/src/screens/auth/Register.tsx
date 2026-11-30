@@ -141,7 +141,7 @@ export function Register() {
               borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface }}>
               <View style={{ flex: 1, gap: 4 }}>
                 <Text variant="caption" color={palette.ink3}>{rt('isYourDojo')}</Text>
-                <DojoBrand dojo={dojo} size={44} />
+                <DojoBrand dojo={dojo} size={52} />
               </View>
               <Pressable accessibilityRole="button" onPress={() => { setDojo(null); setPrivacy(false); }} hitSlop={8}>
                 <Text variant="smallStrong" style={{ textDecorationLine: 'underline' }}>{rt('change')}</Text>

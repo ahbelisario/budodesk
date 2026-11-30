@@ -1,11 +1,11 @@
 /**
  * Marco de la app: barra lateral en pantallas anchas, pestañas abajo en celular.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
+import { DojoLogo, isWideLogo } from '../ui/DojoLogo';
 import { useSession } from '../session/SessionProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import { palette, radius, space, WIDE_BREAKPOINT, fonts } from '../theme/tokens';
@@ -22,14 +22,14 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function DojoMark({ size = 40 }: { size?: number }) {
+const logoUri = (u: string | null | undefined) => (u ? (u.startsWith('http') ? u : `${API_URL}${u}`) : null);
+
+export function DojoMark({ size = 48, maxWidth, onRatio }: { size?: number; maxWidth?: number; onRatio?: (r: number) => void }) {
   const { dojo } = useSession();
   const { accent, onAccent } = useTheme();
   const name = dojo?.short_name || dojo?.name || 'BudoDesk';
-  if (dojo?.logo_url) {
-    const uri = dojo.logo_url.startsWith('http') ? dojo.logo_url : `${API_URL}${dojo.logo_url}`;
-    return <Image source={{ uri }} accessibilityLabel={name} style={{ width: size, height: size, borderRadius: size / 4 }} contentFit="contain" />;
-  }
+  const uri = logoUri(dojo?.logo_url);
+  if (uri) return <DojoLogo uri={uri} height={size} maxWidth={maxWidth} label={name} onRatio={onRatio} />;
   return (
     <View accessibilityLabel={name} style={{ width: size, height: size, borderRadius: size / 4, backgroundColor: accent, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontFamily: fonts.display, fontSize: size * 0.45 }} color={onAccent}>{name[0]?.toUpperCase()}</Text>
@@ -67,15 +67,19 @@ function MobileTopBar() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const canSwitch = dojos.length > 1 || !!dojo?.support;
+  // Un logo ancho ya trae el nombre: no se repite al lado
+  const [wide, setWide] = useState(() => isWideLogo(logoUri(dojo?.logo_url)));
   return (
     <View style={{ backgroundColor: palette.nav, paddingTop: insets.top, paddingHorizontal: space.lg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 52 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 64 }}>
         <Pressable accessibilityRole="link" accessibilityLabel={t('nav.home')} onPress={() => router.push('/' as never)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-          <DojoMark size={32} />
-          <Text variant="bodyStrong" color={palette.navText} numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: 16, flexShrink: 1 }}>
-            {dojo?.short_name || dojo?.name || 'BudoDesk'}
-          </Text>
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
+          <DojoMark size={44} maxWidth={200} onRatio={(r) => setWide(r >= 2)} />
+          {!wide || !dojo?.logo_url ? (
+            <Text variant="bodyStrong" color={palette.navText} numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: 17, flexShrink: 1 }}>
+              {dojo?.short_name || dojo?.name || 'BudoDesk'}
+            </Text>
+          ) : null}
         </Pressable>
         {canSwitch ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/choose-dojo')} hitSlop={8}>
@@ -95,12 +99,14 @@ function Sidebar() {
   const top = main.filter((n) => n.key !== 'settings' && n.key !== 'platform');
   const bottom = main.filter((n) => n.key === 'settings' || n.key === 'platform');
   const mainRole = roles.includes('owner') ? 'owner' : roles.includes('admin') ? 'admin' : roles[0];
+  // Logo ancho: arriba, a todo lo ancho, con el nombre debajo
+  const [wideSide, setWideSide] = useState(() => isWideLogo(logoUri(dojo?.logo_url)));
 
   return (
     <View style={{ width: 248, backgroundColor: palette.nav, paddingVertical: space.lg, paddingHorizontal: space.md, gap: space.lg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8 }}>
-        <DojoMark />
-        <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: wideSide ? 'column' : 'row', alignItems: wideSide ? 'flex-start' : 'center', gap: wideSide ? 8 : 12, paddingHorizontal: 8 }}>
+        <DojoMark size={wideSide ? 56 : 52} maxWidth={200} onRatio={(r) => setWideSide(r >= 2)} />
+        <View style={{ flex: wideSide ? undefined : 1, alignSelf: 'stretch' }}>
           <Text variant="bodyStrong" color={palette.navText} numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: 16 }}>{dojo?.short_name || dojo?.name}</Text>
           {dojos.length > 1 || dojo?.support ? (
             <Pressable accessibilityRole="button" onPress={() => router.push('/choose-dojo')}>
