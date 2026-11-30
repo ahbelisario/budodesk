@@ -321,4 +321,21 @@ router.post('/backups/:id/link', validate({ params: z.object({ id }), body: z.ob
     res.json({ status: 'success', data: link });
   });
 
+// --- Soporte: casos que abren los dojos ---
+const support = require('../support/support.service');
+router.get('/support/tickets', validate({
+  query: z.object({ status: z.enum(['active', 'all', ...support.STATUSES]).optional(), dojo_id: id.optional(), q: z.string().trim().max(100).optional() }),
+}), async (req, res) => res.json({ status: 'success', data: await support.listAll(req.valid.query) }));
+
+router.get('/support/tickets/:id', validate({ params: z.object({ id }) }),
+  async (req, res) => res.json({ status: 'success', data: await support.detailAll(req.valid.params.id) }));
+
+router.post('/support/tickets/:id/messages', validate({
+  params: z.object({ id }),
+  body: z.object({ body: z.string().trim().min(1).max(8000), status: z.enum(support.STATUSES).optional() }),
+}), async (req, res) => res.status(201).json({ status: 'success', data: await support.replyFromSupport(req.auth.userId, req.valid.params.id, req.valid.body) }));
+
+router.patch('/support/tickets/:id', validate({ params: z.object({ id }), body: z.object({ status: z.enum(support.STATUSES) }) }),
+  async (req, res) => res.json({ status: 'success', data: await support.setStatus(req.valid.params.id, req.valid.body.status) }));
+
 module.exports = router;

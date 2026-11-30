@@ -2,12 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { HELP_PAGES, HELP_SECTIONS, pagesFor, searchPages, type HelpPage } from '../../help/pages';
-import { getLanguage, useLanguage } from '../../i18n';
+import { getLanguage, t, useLanguage } from '../../i18n';
 import { useRanksEnabled, useSession } from '../../session/SessionProvider';
 import { palette, space } from '../../theme/tokens';
 import { SearchField } from '../../ui/forms';
 import { LegalText } from '../../ui/LegalText';
-import { Card, Divider, EmptyState, Icon, Notice, Text } from '../../ui/primitives';
+import { Button, Card, Divider, EmptyState, Icon, Notice, Text } from '../../ui/primitives';
 import { Screen } from '../../ui/Screen';
 
 const T = {
@@ -42,6 +42,7 @@ function PageRow({ p, first }: { p: HelpPage; first?: boolean }) {
 export function HelpHome() {
   useLanguage();
   const pages = usePages();
+  const staff = useSession().hasRole('admin', 'staff', 'instructor');
   const [q, setQ] = useState('');
   const found = q.trim() ? searchPages(pages, q) : null;
   return (
@@ -65,6 +66,16 @@ export function HelpHome() {
           </View>
         );
       })}
+      {staff ? (
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }}>
+          <Icon name="life-buoy" size={22} color={palette.ink2} />
+          <View style={{ flex: 1, minWidth: 200, gap: 2 }}>
+            <Text variant="bodyStrong">{t('support.needHelp')}</Text>
+            <Text variant="small" color={palette.ink2}>{t('support.needHelpBody')}</Text>
+          </View>
+          <Button label={t('support.newTicket')} icon="plus" variant="secondary" onPress={() => router.push('/support/new' as never)} />
+        </Card>
+      ) : null}
     </Screen>
   );
 }

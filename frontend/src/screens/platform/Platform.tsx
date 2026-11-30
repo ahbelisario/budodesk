@@ -24,10 +24,12 @@ import { MonitoringTab } from './Monitoring';
 import { PlansTab } from './Plans';
 import { RankTemplatesTab } from './RankTemplates';
 import { SecurityTab } from './Security';
+import { supportApi } from '../../api/support';
+import { PlatformSupportTab } from '../support/Support';
 
 const pt = (k: string, o?: Record<string, unknown>) => t(`platform.${k}`, o);
 type Msg = { tone: 'success' | 'danger'; text: string } | null;
-type TabKey = 'dojos' | 'signups' | 'plans' | 'templates' | 'security' | 'monitoring' | 'backups';
+type TabKey = 'dojos' | 'signups' | 'support' | 'plans' | 'templates' | 'security' | 'monitoring' | 'backups';
 
 const TIMEZONES = ['America/Mexico_City', 'America/Monterrey', 'America/Chihuahua', 'America/Hermosillo', 'America/Mazatlan', 'America/Tijuana',
   'America/Cancun', 'America/Bogota', 'America/Lima', 'America/Santiago', 'America/Argentina/Buenos_Aires', 'America/New_York',
@@ -814,18 +816,20 @@ function BackupsTab() {
 export function PlatformScreen() {
   useLanguage();
   const params = useLocalSearchParams<{ tab?: string }>();
-  const initial: TabKey = (['backups', 'signups', 'plans', 'templates', 'security', 'monitoring'] as string[]).includes(params.tab ?? '') ? params.tab as TabKey : 'dojos';
+  const initial: TabKey = (['backups', 'signups', 'support', 'plans', 'templates', 'security', 'monitoring'] as string[]).includes(params.tab ?? '') ? params.tab as TabKey : 'dojos';
   const [tab, setTab] = useState<TabKey>(initial);
   const [pending, setPending] = useState(0);
   const [openAlerts, setOpenAlerts] = useState(0);
+  const [openCases, setOpenCases] = useState(0);
   useEffect(() => {
+    supportApi.all({ status: 'active' }).then((r) => setOpenCases(r.counts.open + r.counts.in_progress)).catch(() => {});
     signupApi.list('pending').then((r) => setPending(r.pending)).catch(() => {});
     platformApi.monitoring('open').then((r) => setOpenAlerts(r.status.open_alerts)).catch(() => {});
   }, []);
-  const tabs = useMemo(() => (['dojos', 'signups', 'plans', 'templates', 'security', 'monitoring', 'backups'] as const).map((k) => ({
-    key: k, label: pt(`tab_${k}`),
-    badge: k === 'signups' && pending ? pending : k === 'monitoring' && openAlerts ? openAlerts : undefined,
-  })), [pending, openAlerts]);
+  const tabs = useMemo(() => (['dojos', 'signups', 'support', 'plans', 'templates', 'security', 'monitoring', 'backups'] as const).map((k) => ({
+    key: k, label: k === 'support' ? t('support.title') : pt(`tab_${k}`),
+    badge: k === 'signups' && pending ? pending : k === 'monitoring' && openAlerts ? openAlerts : k === 'support' && openCases ? openCases : undefined,
+  })), [pending, openAlerts, openCases]);
   return (
     <Screen maxWidth={1000}>
       <View style={{ gap: 4 }}>
@@ -835,6 +839,7 @@ export function PlatformScreen() {
       <Tabs value={tab} onChange={setTab} tabs={tabs} />
       <View key={tab}>
         {tab === 'dojos' ? <DojosTab /> : tab === 'signups' ? <SignupsTab onPendingChange={setPending} />
+          : tab === 'support' ? <PlatformSupportTab onActiveChange={setOpenCases} />
           : tab === 'plans' ? <PlansTab />
           : tab === 'templates' ? <RankTemplatesTab />
           : tab === 'security' ? <SecurityTab />

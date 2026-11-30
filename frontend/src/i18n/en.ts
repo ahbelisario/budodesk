@@ -11,6 +11,7 @@ import { pushEn } from './push';
 import { signupEn } from './signup';
 import { legalEn } from './legal';
 import { registerEn } from './register';
+import { supportEn } from './support';
 import { planEn } from './plan';
 
 type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
@@ -92,6 +93,7 @@ export const en: Shape<typeof es> = {
     notifications: 'Notifications',
     switchDojo: 'Switch dojo',
     help: 'Help',
+    support: 'Support',
     viewAs: 'View as',
     me: 'Me',
   },
@@ -204,6 +206,7 @@ export const en: Shape<typeof es> = {
   signup: signupEn,
   legal: legalEn,
   register: registerEn,
+  support: supportEn,
   plan: planEn,
   ranks: ranksEn,
   billing: billingEn,

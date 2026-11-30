@@ -10,6 +10,7 @@ import { pushEs } from './push';
 import { signupEs } from './signup';
 import { legalEs } from './legal';
 import { registerEs } from './register';
+import { supportEs } from './support';
 import { planEs } from './plan';
 export const es = {
   common: {
@@ -88,6 +89,7 @@ export const es = {
     notifications: 'Notificaciones',
     switchDojo: 'Cambiar de dojo',
     help: 'Ayuda',
+    support: 'Soporte',
     viewAs: 'Ver como',
     me: 'Yo',
   },
@@ -200,6 +202,7 @@ export const es = {
   signup: signupEs,
   legal: legalEs,
   register: registerEs,
+  support: supportEs,
   plan: planEs,
   ranks: ranksEs,
   billing: billingEs,

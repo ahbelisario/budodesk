@@ -357,4 +357,4 @@ uploads.post('/avatar', upload.single('file'), async (req, res) => {
   res.status(201).json({ status: 'success', data: { url } });
 });
 
-module.exports = { dojo, uploads };
+module.exports = { dojo, uploads, upload, saveImage };

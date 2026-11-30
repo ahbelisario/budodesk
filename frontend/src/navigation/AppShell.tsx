@@ -1,11 +1,12 @@
 /**
  * Marco de la app: barra lateral en pantallas anchas, pestañas abajo en celular.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DojoLogo, isWideLogo } from '../ui/DojoLogo';
+import { rememberPath } from '../api/support';
 import { useSession } from '../session/SessionProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import { palette, radius, space, WIDE_BREAKPOINT, fonts } from '../theme/tokens';
@@ -96,8 +97,9 @@ function Sidebar() {
   const router = useRouter();
   const pathname = usePathname();
   const { main } = navFor(roles, !!user?.is_superadmin, { ranks: dojo?.feature_ranks !== 0 });
-  const top = main.filter((n) => n.key !== 'settings' && n.key !== 'platform' && n.key !== 'help');
-  const bottom = main.filter((n) => n.key === 'settings' || n.key === 'platform' || n.key === 'help');
+  const BOTTOM = ['settings', 'platform', 'help', 'support'];
+  const top = main.filter((n) => !BOTTOM.includes(n.key));
+  const bottom = main.filter((n) => BOTTOM.includes(n.key));
   const mainRole = roles.includes('owner') ? 'owner' : roles.includes('admin') ? 'admin' : roles[0];
   // Logo ancho: arriba, a todo lo ancho, con el nombre debajo
   const [wideSide, setWideSide] = useState(() => isWideLogo(logoUri(dojo?.logo_url)));
@@ -238,6 +240,9 @@ function SupportBanner({ inset = true }: { inset?: boolean }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { width } = useWindowDimensions();
+  // Última pantalla visitada: va como contexto en los casos de soporte
+  const path = usePathname();
+  useEffect(() => { rememberPath(path); }, [path]);
   const wide = width >= WIDE_BREAKPOINT;
   if (wide) {
     return (

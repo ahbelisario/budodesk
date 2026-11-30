@@ -365,6 +365,30 @@ Perfil → Cuenta → Notificaciones → activar en este celular. El celular te 
 - Ahí mismo eliges qué recibir: por correo, en el celular, recordatorios de clases, recordatorios de pagos y anuncios.`,
   },
 
+  {
+    slug: 'soporte',
+    section: 'setup',
+    audience: 'staff',
+    title: 'Pedir ayuda al equipo de BudoDesk',
+    summary: 'Abrir un caso de soporte, seguirlo y responder.',
+    body: `Si algo no funciona o no encuentras cómo hacer algo, abre un caso en Soporte → "Nuevo caso".
+- Elige el tipo (algo no funciona, duda, sugerencia o tu plan), escribe el asunto y describe qué pasó.
+- Adjunta una captura de pantalla si puedes: ayuda muchísimo.
+- Tu nombre, tu dojo, la versión de la app y la última pantalla que viste se incluyen solos.
+- Mientras escribes el asunto, te sugerimos páginas de esta ayuda que quizá resuelvan tu duda.
+
+# Seguir un caso
+En Soporte ves tus casos y en qué van:
+- Abierto: lo recibimos.
+- En revisión: lo estamos viendo.
+- Esperando tu respuesta: te escribimos y necesitamos algo de ti.
+- Resuelto: listo. Si algo sigue mal, responde y se vuelve a abrir.
+Te avisamos por correo cada vez que respondemos.
+
+# Quién ve los casos
+El dueño y los administradores ven todos los casos del dojo; el resto del personal, solo los suyos. Los alumnos no abren casos: sus dudas van con su dojo.`,
+  },
+
   // -------------------------------------------------------------------------
   {
     slug: 'alumno-clases',

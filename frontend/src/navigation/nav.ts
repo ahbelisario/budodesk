@@ -28,6 +28,7 @@ export const NAV: NavItem[] = [
   { key: 'settings', href: '/settings', label: 'nav.settings', icon: 'settings', roles: ['owner', 'admin'] },
   { key: 'platform', href: '/platform', label: 'nav.platform', icon: 'server', superadminOnly: true },
   { key: 'help', href: '/help', label: 'nav.help', icon: 'help-circle' },
+  { key: 'support', href: '/support', label: 'nav.support', icon: 'life-buoy', roles: ['owner', 'admin', 'staff', 'instructor'] },
   { key: 'profile', href: '/profile', label: 'nav.profile', icon: 'user' },
 ];
 
@@ -44,6 +45,7 @@ export function navFor(roles: Role[], isSuperadmin = false, features: { ranks?: 
     const f = FEATURE_KEYS[n.key];
     if (f && features[f] === false) return false;
     if (n.superadminOnly) return isSuperadmin;
+    if (n.key === 'support' && isSuperadmin) return false; // el superadmin atiende los casos en Plataforma
     if (n.studentOnly) return !staff || roles.includes('student') || roles.includes('guardian');
     if (n.roles) return n.roles.some((r) => roles.includes(r));
     return true;
