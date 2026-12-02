@@ -7,6 +7,11 @@ Formato: `MAYOR.MENOR.PARCHE`.
 
 Cada versión se crea con `./release.sh` y queda marcada en git como `vX.Y.Z`.
 
+## [1.1.2] - 2026-12-02
+
+- Inicio: los ingresos del mes incluyen los otros ingresos capturados a mano
+- Gastos e ingresos pasan a Cobranza; el staff registra gastos con comprobante
+
 ## [1.1.1] - 2026-11-30
 
 - Logo en computadora: regresa a 40 px en la barra lateral
