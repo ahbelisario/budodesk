@@ -19,6 +19,8 @@ import { PaymentDialog } from '../members/BillingTab';
 import { PersonPicker, type PickedPerson } from '../members/PersonPicker';
 import { ChargeStatus, Tile, bt, dueLabel, monthRange } from './bits';
 import { HelpTitle } from '../../screens/help/Help';
+import { useSubscription } from '../../session/useSubscription';
+import { MovementsTab } from '../reports/Movements';
 
 type Msg = { tone: 'success' | 'danger' | 'info'; text: string } | null;
 
@@ -282,7 +284,14 @@ export function Billing() {
   const params = useLocalSearchParams<{ new?: string; tab?: string; month?: string }>();
   const { hasRole } = useSession();
   const admin = hasRole('admin');
-  const [tab, setTab] = useState<'charges' | 'payments'>(params.tab === 'payments' ? 'payments' : 'charges');
+  // Gastos e ingresos: dueño/admin todo; staff solo registra gastos. Solo en planes con finanzas
+  const { limits } = useSubscription();
+  const finance = !limits || !!limits.finance;
+  type BTab = 'charges' | 'payments' | 'movements';
+  const wantTab: BTab = params.new === 'expense' || params.tab === 'movements' ? 'movements' : params.tab === 'payments' ? 'payments' : 'charges';
+  const [tab, setTab] = useState<BTab>(wantTab === 'movements' && !finance ? 'charges' : wantTab);
+  const [newExpense, setNewExpense] = useState(params.new === 'expense' ? Date.now() : 0);
+  const expense = () => { setTab('movements'); setNewExpense(Date.now()); };
   const [version, setVersion] = useState(0);
   const [payOpen, setPayOpen] = useState(params.new === 'payment');
   const [chargeOpen, setChargeOpen] = useState(false);
@@ -315,6 +324,7 @@ export function Billing() {
           <HelpTitle title={bt('billing')} slug="cobranza" />
           <View style={{ flexDirection: 'row', gap: space.xs, flexWrap: 'wrap', flexShrink: 1, justifyContent: 'flex-end' }}>
             {admin ? <Button label={bt('runBilling')} variant="ghost" icon="refresh-cw" loading={running} onPress={run} /> : null}
+            {finance ? <Button label={t('reports.newExpense')} variant="secondary" icon="minus-circle" onPress={expense} /> : null}
             <Button label={bt('newCharge')} variant="secondary" icon="file-plus" onPress={() => setChargeOpen(true)} />
             <Button label={bt('registerPayment')} icon="dollar-sign" onPress={() => setPayOpen(true)} />
           </View>
@@ -325,6 +335,7 @@ export function Billing() {
           <HelpTitle title={bt('billing')} slug="cobranza" />
           <Button label={bt('registerPayment')} icon="dollar-sign" onPress={() => setPayOpen(true)} />
           <View style={{ flexDirection: 'row', gap: space.xs, flexWrap: 'wrap' }}>
+            {finance ? <Button label={t('reports.newExpense')} variant="secondary" size="sm" icon="minus-circle" onPress={expense} style={{ flexGrow: 1 }} /> : null}
             <Button label={bt('newCharge')} variant="secondary" size="sm" icon="file-plus" onPress={() => setChargeOpen(true)} style={{ flexGrow: 1 }} />
             {admin ? <Button label={bt('runBilling')} variant="secondary" size="sm" icon="refresh-cw" loading={running} onPress={run} style={{ flexGrow: 1 }} /> : null}
           </View>
@@ -343,8 +354,13 @@ export function Billing() {
         )}
       </Card>
 
-      <Tabs value={tab} onChange={setTab} tabs={[{ key: 'charges', label: bt('tab_charges') }, { key: 'payments', label: bt('tab_payments') }]} />
-      {tab === 'charges' ? <ChargesTab onChanged={changed} version={version} /> : <PaymentsTab onChanged={changed} version={version} initialMonth={params.month} />}
+      <Tabs value={tab} onChange={setTab} tabs={[
+        { key: 'charges' as BTab, label: bt('tab_charges') }, { key: 'payments' as BTab, label: bt('tab_payments') },
+        ...(finance ? [{ key: 'movements' as BTab, label: t('reports.tab_movements') }] : []),
+      ]} />
+      {tab === 'charges' ? <ChargesTab onChanged={changed} version={version} />
+        : tab === 'payments' ? <PaymentsTab onChanged={changed} version={version} initialMonth={params.month} />
+          : <MovementsTab staff={!admin} newExpense={newExpense} />}
 
       <PaymentDialog visible={payOpen} onClose={() => setPayOpen(false)}
         onSaved={() => { setPayOpen(false); setMsg({ tone: 'success', text: t('members.paymentSaved') }); changed(); }} />

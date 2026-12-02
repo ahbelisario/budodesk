@@ -1,5 +1,8 @@
 /**
- * /api/v2/finance — gastos y otros ingresos del dojo (solo dueño/administrador)
+ * /api/v2/finance — gastos y otros ingresos del dojo (Cobranza → Gastos e ingresos)
+ *
+ * Dueño y administradores: todo. Staff (recepción): solo registra GASTOS, con foto del
+ * comprobante, y solo ve los que registró él (sin totales). Instructores y alumnos: nada.
  *
  *   GET    /categories?kind=            categorías (crea las de omisión la primera vez)
  *   POST   /categories                  { kind, name }
@@ -18,13 +21,15 @@ const express = require('express');
 const { z } = require('zod');
 const { authenticate, requireDojo, requireRole } = require('../../middleware/auth');
 const { validate } = require('../../middleware/validate');
-const { notFound, badRequest, conflict } = require('../../utils/errors');
+const { AppError, notFound, badRequest, conflict, forbidden } = require('../../utils/errors');
 const { auditReq } = require('../../utils/audit');
 const { buildSet } = require('../../utils/sql');
 const svc = require('./finance.service');
 
 const router = express.Router();
-router.use(authenticate, requireDojo, requireRole('admin'), require('../../services/subscription').requireFeature('finance'));
+router.use(authenticate, requireDojo, requireRole('admin', 'staff'), require('../../services/subscription').requireFeature('finance'));
+const adminOnly = requireRole('admin');
+const isAdmin = (req) => req.auth.roles.includes('admin');
 
 const id = z.coerce.number().int().positive();
 const kind = z.enum(['expense', 'income']);
@@ -45,16 +50,17 @@ const currencyOf = async (tdb) => (await tdb.one('SELECT currency FROM dojos WHE
 // ---------------------------------------------------------------------------
 router.get('/categories', validate({ query: z.object({ kind: kind.optional() }) }), async (req, res) => {
   await svc.ensureCategories(req.tdb);
-  const k = req.valid.query.kind;
+  const staff = !isAdmin(req);
+  const k = staff ? 'expense' : req.valid.query.kind; // el staff solo registra gastos
   const rows = await req.tdb.query(
     `SELECT c.id, c.kind, c.name, c.active, c.sort_order,
             (SELECT COUNT(*) FROM finance_entries e WHERE e.dojo_id = c.dojo_id AND e.category_id = c.id) AS entries
-       FROM finance_categories c WHERE c.dojo_id = :dojoId ${k ? 'AND c.kind = :k' : ''}
+       FROM finance_categories c WHERE c.dojo_id = :dojoId ${k ? 'AND c.kind = :k' : ''} ${staff ? 'AND c.active = 1' : ''}
       ORDER BY c.kind, c.active DESC, c.sort_order, c.name`, { k });
   res.json({ status: 'success', data: rows });
 });
 
-router.post('/categories', validate({ body: z.object({ kind, name: z.string().trim().min(1).max(80) }) }), async (req, res) => {
+router.post('/categories', adminOnly, validate({ body: z.object({ kind, name: z.string().trim().min(1).max(80) }) }), async (req, res) => {
   const b = req.valid.body;
   await svc.ensureCategories(req.tdb);
   const dup = await req.tdb.one('SELECT id, active FROM finance_categories WHERE dojo_id = :dojoId AND kind = :kind AND name = :name', b);
@@ -70,7 +76,7 @@ router.post('/categories', validate({ body: z.object({ kind, name: z.string().tr
   res.status(201).json({ status: 'success', data: { id: r.insertId } });
 });
 
-router.patch('/categories/:id', validate({
+router.patch('/categories/:id', adminOnly, validate({
   params: z.object({ id }),
   body: z.object({ name: z.string().trim().min(1).max(80).optional(), active: z.boolean().optional(), sort_order: z.coerce.number().int().min(0).max(9999).optional() })
     .refine((o) => Object.keys(o).length > 0, 'Nada que actualizar'),
@@ -87,7 +93,7 @@ router.patch('/categories/:id', validate({
   res.json({ status: 'success', data: { id: c.id } });
 });
 
-router.delete('/categories/:id', validate({ params: z.object({ id }) }), async (req, res) => {
+router.delete('/categories/:id', adminOnly, validate({ params: z.object({ id }) }), async (req, res) => {
   const c = await category(req.tdb, req.valid.params.id);
   const [{ n }] = await req.tdb.query(
     `SELECT (SELECT COUNT(*) FROM finance_entries WHERE dojo_id = :dojoId AND category_id = :id)
@@ -104,6 +110,7 @@ router.delete('/categories/:id', validate({ params: z.object({ id }) }), async (
 const entryFields = {
   kind, category_id: id, amount: money, entry_date: ymd,
   description: txt(255), method: z.enum(['cash', 'transfer', 'card', 'other']).nullish(), reference: txt(100), notes: txt(500),
+  receipt_url: z.string().trim().max(500).regex(/^\/uploads\/receipts\//, 'Comprobante inválido').nullish(),
 };
 
 router.get('/entries', validate({
@@ -111,17 +118,23 @@ router.get('/entries', validate({
 }), async (req, res) => {
   await svc.generateRecurring(req.auth.dojoId);
   const q = req.valid.query;
+  const staff = !isAdmin(req);
   const where = ['e.dojo_id = :dojoId'];
+  if (staff) where.push("e.kind = 'expense'", 'e.created_by = :me'); // el staff ve solo sus gastos
   if (q.from) where.push('e.entry_date >= :from');
   if (q.to) where.push('e.entry_date <= :to');
   if (q.kind) where.push('e.kind = :kind');
   if (q.category_id) where.push('e.category_id = :category_id');
   const rows = await req.tdb.query(
     `SELECT e.id, e.kind, e.category_id, c.name AS category, e.description, e.amount, e.currency, e.entry_date,
-            e.method, e.reference, e.notes, e.recurring_id, e.created_at
+            e.method, e.reference, e.notes, e.receipt_url, e.recurring_id, e.created_at, e.created_by,
+            CONCAT_WS(' ', p.first_name, p.last_name) AS created_by_name
        FROM finance_entries e JOIN finance_categories c ON c.dojo_id = e.dojo_id AND c.id = e.category_id
+       LEFT JOIN user_profiles p ON p.user_id = e.created_by
       WHERE ${where.join(' AND ')}
-      ORDER BY e.entry_date DESC, e.id DESC LIMIT 1000`, q);
+      ORDER BY e.entry_date DESC, e.id DESC LIMIT 1000`, { ...q, me: req.auth.userId });
+  // Sin totales ni cobros para el staff: solo su lista
+  if (staff) return res.json({ status: 'success', data: rows, meta: null });
   const r2 = (n) => Math.round(n * 100) / 100;
   const sum = (k) => r2(rows.filter((r) => r.kind === k).reduce((s, r) => s + Number(r.amount), 0));
   // Con un rango de fechas (y sin filtrar por categoría o tipo) se suman también los cobros a alumnos,
@@ -141,11 +154,16 @@ router.get('/entries', validate({
 
 router.post('/entries', validate({ body: z.object(entryFields) }), async (req, res) => {
   const b = req.valid.body;
-  await category(req.tdb, b.category_id, b.kind);
+  if (!isAdmin(req)) {
+    if (b.kind !== 'expense') throw forbidden('Solo puedes registrar gastos', 'STAFF_EXPENSES_ONLY');
+    if (!b.receipt_url) throw new AppError(400, 'RECEIPT_REQUIRED', 'Adjunta la foto del comprobante');
+  }
+  const c = await category(req.tdb, b.category_id, b.kind);
+  if (!c.active && !isAdmin(req)) throw badRequest('Esa categoría está desactivada');
   const r = await req.tdb.query(
-    `INSERT INTO finance_entries (dojo_id, kind, category_id, description, amount, currency, entry_date, method, reference, notes, created_by)
-     VALUES (:dojoId, :kind, :category_id, :description, :amount, :cur, :entry_date, :method, :reference, :notes, :by)`,
-    { description: null, method: null, reference: null, notes: null, ...b, cur: await currencyOf(req.tdb), by: req.auth.userId });
+    `INSERT INTO finance_entries (dojo_id, kind, category_id, description, amount, currency, entry_date, method, reference, notes, receipt_url, created_by)
+     VALUES (:dojoId, :kind, :category_id, :description, :amount, :cur, :entry_date, :method, :reference, :notes, :receipt_url, :by)`,
+    { description: null, method: null, reference: null, notes: null, receipt_url: null, ...b, cur: await currencyOf(req.tdb), by: req.auth.userId });
   await auditReq(req, req.tdb.executor, { action: 'create', entity: 'finance_entry', entityId: r.insertId, after: b });
   res.status(201).json({ status: 'success', data: { id: r.insertId } });
 });
@@ -156,7 +174,7 @@ async function entry(tdb, entryId) {
   return e;
 }
 
-router.patch('/entries/:id', validate({
+router.patch('/entries/:id', adminOnly, validate({
   params: z.object({ id }),
   body: z.object(Object.fromEntries(Object.entries(entryFields).map(([k, v]) => [k, v.optional()])))
     .refine((o) => Object.keys(o).length > 0, 'Nada que actualizar'),
@@ -170,7 +188,7 @@ router.patch('/entries/:id', validate({
   res.json({ status: 'success', data: { id: e.id } });
 });
 
-router.delete('/entries/:id', validate({ params: z.object({ id }) }), async (req, res) => {
+router.delete('/entries/:id', adminOnly, validate({ params: z.object({ id }) }), async (req, res) => {
   const e = await entry(req.tdb, req.valid.params.id);
   await req.tdb.query('DELETE FROM finance_entries WHERE dojo_id = :dojoId AND id = :id', { id: e.id });
   await auditReq(req, req.tdb.executor, { action: 'delete', entity: 'finance_entry', entityId: e.id, before: e });
@@ -186,7 +204,7 @@ const recFields = {
 };
 const firstOfMonth = (d) => (d ? `${d.slice(0, 7)}-01` : d);
 
-router.get('/recurring', async (req, res) => {
+router.get('/recurring', adminOnly, async (req, res) => {
   const rows = await req.tdb.query(
     `SELECT r.id, r.kind, r.category_id, c.name AS category, r.description, r.amount, r.currency, r.day_of_month,
             r.starts_on, r.ends_on, r.active, r.last_period
@@ -195,7 +213,7 @@ router.get('/recurring', async (req, res) => {
   res.json({ status: 'success', data: rows });
 });
 
-router.post('/recurring', validate({ body: z.object({ ...recFields, active: recFields.active.optional() }) }), async (req, res) => {
+router.post('/recurring', adminOnly, validate({ body: z.object({ ...recFields, active: recFields.active.optional() }) }), async (req, res) => {
   const b = req.valid.body;
   await category(req.tdb, b.category_id, b.kind);
   if (b.ends_on && b.ends_on < b.starts_on) throw badRequest('El último mes no puede ser antes del primero');
@@ -208,7 +226,7 @@ router.post('/recurring', validate({ body: z.object({ ...recFields, active: recF
   res.status(201).json({ status: 'success', data: { id: r.insertId, created } });
 });
 
-router.patch('/recurring/:id', validate({
+router.patch('/recurring/:id', adminOnly, validate({
   params: z.object({ id }),
   body: z.object(Object.fromEntries(Object.entries(recFields).map(([k, v]) => [k, v.optional()])))
     .refine((o) => Object.keys(o).length > 0, 'Nada que actualizar'),
@@ -226,12 +244,17 @@ router.patch('/recurring/:id', validate({
   res.json({ status: 'success', data: { id: r.id } });
 });
 
-router.delete('/recurring/:id', validate({ params: z.object({ id }) }), async (req, res) => {
+router.delete('/recurring/:id', adminOnly, validate({ params: z.object({ id }) }), async (req, res) => {
   const r = await req.tdb.one('SELECT * FROM finance_recurring WHERE dojo_id = :dojoId AND id = :id', { id: req.valid.params.id });
   if (!r) throw notFound('Movimiento fijo no encontrado');
   await req.tdb.query('DELETE FROM finance_recurring WHERE dojo_id = :dojoId AND id = :id', { id: r.id });
   await auditReq(req, req.tdb.executor, { action: 'delete', entity: 'finance_recurring', entityId: r.id, before: r });
   res.json({ status: 'success', data: { deleted: true } });
+});
+
+// Foto del comprobante (ticket o factura) para adjuntar a un gasto
+router.post('/receipts', (req, res, next) => require('../dojo/dojo.routes').upload.single('file')(req, res, next), async (req, res) => {
+  res.status(201).json({ status: 'success', data: { url: require('../dojo/dojo.routes').saveImage(req.file, `receipts/${req.auth.dojoId}`) } });
 });
 
 module.exports = router;

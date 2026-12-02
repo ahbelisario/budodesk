@@ -1,4 +1,5 @@
 /** Reportes y finanzas del dojo (gastos y otros ingresos) */
+import { Platform } from 'react-native';
 import { api } from './client';
 
 export type FinKind = 'expense' | 'income';
@@ -6,10 +7,12 @@ export type FinCategory = { id: number; kind: FinKind; name: string; active: num
 export type FinEntry = {
   id: number; kind: FinKind; category_id: number; category: string; description: string | null; amount: number; currency: string;
   entry_date: string; method: 'cash' | 'transfer' | 'card' | 'other' | null; reference: string | null; notes: string | null; recurring_id: number | null;
+  receipt_url: string | null; created_by: number | null; created_by_name: string | null;
 };
 export type FinEntryInput = {
   kind: FinKind; category_id: number; amount: number; entry_date: string;
   description?: string | null; method?: FinEntry['method']; reference?: string | null; notes?: string | null;
+  receipt_url?: string | null;
 };
 export type FinEntriesMeta = {
   income: number; expense: number; tuition: { count: number; amount: number; online_fees: number } | null;
@@ -74,6 +77,17 @@ export const financeApi = {
   deleteCategory: (id: number) => api.del(`/finance/categories/${id}`),
   entries: (q: { from?: string; to?: string; kind?: FinKind; category_id?: number }) => api.getPage<FinEntry[]>('/finance/entries', q as Q),
   createEntry: (b: FinEntryInput) => api.post<{ id: number }>('/finance/entries', b),
+  /** Foto del comprobante de un gasto */
+  uploadReceipt: async (uri: string, mime = 'image/jpeg') => {
+    const form = new FormData();
+    if (Platform.OS === 'web') {
+      const blob = await (await fetch(uri)).blob();
+      form.append('file', blob, `comprobante.${blob.type.split('/')[1] || 'jpg'}`);
+    } else {
+      form.append('file', { uri, name: `comprobante.${mime.split('/')[1] || 'jpg'}`, type: mime } as unknown as Blob);
+    }
+    return api.upload<{ url: string }>('/finance/receipts', form);
+  },
   updateEntry: (id: number, b: Partial<FinEntryInput>) => api.patch(`/finance/entries/${id}`, b),
   deleteEntry: (id: number) => api.del(`/finance/entries/${id}`),
   recurring: () => api.get<FinRecurring[]>('/finance/recurring'),

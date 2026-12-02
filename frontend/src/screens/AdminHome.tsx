@@ -6,6 +6,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useRanksEnabled, useSession } from '../session/SessionProvider';
+import { useSubscription } from '../session/useSubscription';
 import { adminHome, studentHome, type DashboardSummary, type DashboardTodo, type Revenue } from '../api/home';
 import { useApi } from '../utils/useApi';
 import { Screen } from '../ui/Screen';
@@ -182,6 +183,8 @@ function NextExam({ s }: { s: DashboardSummary }) {
 export function AdminHome() {
   const { user, hasRole } = useSession();
   const ranksOn = useRanksEnabled();
+  const { limits } = useSubscription();
+  const canFinance = !limits || !!limits.finance;
   const router = useRouter();
   const wide = useIsWide();
   const summary = useApi(adminHome.summary);
@@ -230,6 +233,7 @@ export function AdminHome() {
         {financial ? (
           <View style={{ flexDirection: 'row', gap: space.xs, flexWrap: 'wrap', flexShrink: 1, width: wide ? undefined : '100%' }}>
             <Button label={t('home.registerPayment')} variant="secondary" icon="dollar-sign" onPress={() => router.push('/billing?new=payment' as any)} style={wide ? undefined : { flexGrow: 1 }} />
+            {canFinance ? <Button label={t('reports.newExpense')} variant="secondary" icon="minus-circle" onPress={() => router.push('/billing?new=expense' as any)} style={wide ? undefined : { flexGrow: 1 }} /> : null}
             <Button label={t('home.newMember')} icon="user-plus" onPress={() => router.push('/members/new' as any)} style={wide ? undefined : { flexGrow: 1 }} />
           </View>
         ) : null}

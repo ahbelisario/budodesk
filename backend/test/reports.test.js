@@ -222,3 +222,41 @@ describe('reportes', () => {
     assert.equal((await api('get', '/reports/finance?from=2020-01&to=2026-12', T.admin)).status, 400);
   });
 });
+
+// ===========================================================================
+describe('gastos registrados por el staff (recepción)', () => {
+  test('solo gastos, con comprobante, y solo ve los suyos; no edita ni ve totales', async () => {
+    await pool.query("INSERT IGNORE INTO dojo_member_roles (dojo_id, user_id, role) VALUES (1, 2, 'staff')");
+    const staff = (await request(app).post('/api/v2/auth/login').send({ identifier: 'alumno@seikoukan.mx', password: PASSWORD })).body.data.access_token;
+
+    const cats = ok(await api('get', '/finance/categories', staff));
+    assert.ok(cats.length && cats.every((c) => c.kind === 'expense' && c.active), 'solo categorías de gasto activas');
+    const water = cats.find((c) => c.name === 'Agua') ?? cats[0];
+    const income = ok(await api('get', '/finance/categories?kind=income', T.admin))[0];
+
+    assert.equal((await api('post', '/finance/entries', staff, { kind: 'income', category_id: income.id, amount: 10, entry_date: TODAY, receipt_url: '/uploads/receipts/1/a.jpg' })).status, 403);
+    const noReceipt = await api('post', '/finance/entries', staff, { kind: 'expense', category_id: water.id, amount: 180, entry_date: TODAY });
+    assert.equal(noReceipt.body.code, 'RECEIPT_REQUIRED');
+    assert.equal((await api('post', '/finance/entries', staff, { kind: 'expense', category_id: water.id, amount: 180, entry_date: TODAY, receipt_url: 'https://x.com/a.jpg' })).status, 400);
+
+    const mine = ok(await api('post', '/finance/entries', staff, {
+      kind: 'expense', category_id: water.id, amount: 180, entry_date: TODAY, description: 'Garrafones', receipt_url: '/uploads/receipts/1/ticket.jpg' }), 201);
+
+    const list = await api('get', `/finance/entries?from=${MONTH}-01&to=${TODAY}`, staff);
+    assert.deepEqual(list.body.data.map((e) => e.id), [mine.id], 'solo sus gastos');
+    assert.equal(list.body.meta, null, 'sin totales');
+
+    assert.equal((await api('patch', `/finance/entries/${mine.id}`, staff, { amount: 1 })).status, 403);
+    assert.equal((await api('delete', `/finance/entries/${mine.id}`, staff)).status, 403);
+    assert.equal((await api('post', '/finance/categories', staff, { kind: 'expense', name: 'X' })).status, 403);
+    assert.equal((await api('get', '/finance/recurring', staff)).status, 403);
+    assert.equal((await api('get', '/reports/finance', staff)).status, 403, 'los reportes de dinero siguen siendo del admin');
+
+    // El admin lo ve, con quién lo registró y su comprobante
+    const all = ok(await api('get', `/finance/entries?from=${MONTH}-01&to=${TODAY}`, T.admin));
+    const seen = all.find((e) => e.id === mine.id);
+    assert.equal(seen.receipt_url, '/uploads/receipts/1/ticket.jpg');
+    assert.equal(seen.created_by_name, 'Alumno');
+    await pool.query("DELETE FROM dojo_member_roles WHERE dojo_id = 1 AND user_id = 2 AND role = 'staff'");
+  });
+});

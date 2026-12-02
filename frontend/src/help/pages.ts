@@ -77,7 +77,7 @@ En Miembros → Nuevo alumno da de alta a cada persona, asígnale su membresía 
 
 - Owner (dueño): todo, incluido el dinero y los ajustes del dojo.
 - Admin (administrador): lo mismo que el dueño, salvo cambiar al dueño o a otros administradores.
-- Staff (recepción): miembros, membresías y cobranza del día a día.
+- Staff (recepción): miembros, membresías y cobranza del día a día. Puede registrar gastos con su comprobante.
 - Instructor: clases, pase de lista, grados y exámenes. No ve el dinero.
 - Alumno: sus clases, su progreso y sus pagos.
 - Tutor: lo mismo que un alumno, para cada menor a su cargo.
@@ -207,7 +207,7 @@ En el detalle de la membresía → "Pausar". El periodo y el próximo cargo se r
     section: 'money',
     audience: 'staff',
     title: 'Cobranza: adeudos y pagos',
-    summary: 'Registrar pagos, saldo a favor, meses adelantados, anular y reactivar cargos.',
+    summary: 'Registrar pagos, saldo a favor, meses adelantados, anular cargos y registrar gastos.',
     body: `# Adeudos
 Cobranza muestra lo que se debe, lo vencido y lo cobrado en el mes. Filtra por vencidos, por periodo o por forma de pago.
 
@@ -237,7 +237,15 @@ Al registrar el pago puedes adelantar periodos de una membresía (por ejemplo, p
 En el historial de pagos puedes cancelar un pago mal registrado o marcarlo como reembolsado. Sus cargos vuelven a quedar pendientes.
 
 # Recordatorios
-Si están activas las tareas automáticas, la app avisa a los alumnos de sus pagos por vencer y vencidos.`,
+Si están activas las tareas automáticas, la app avisa a los alumnos de sus pagos por vencer y vencidos.
+
+# Gastos e ingresos
+En Cobranza → Gastos e ingresos (o con "Registrar gasto" en el inicio o arriba en Cobranza) se anota el dinero que sale del dojo y lo que entra por fuera de las mensualidades.
+- Dueño y administradores: registran gastos y otros ingresos (por ejemplo, venta de uniformes o un seminario), ven los totales del mes, corrigen o borran movimientos y manejan las categorías y los gastos fijos de cada mes (renta, luz…).
+- Staff (recepción): solo registra gastos, siempre con la foto del ticket o factura. Ve únicamente los gastos que registró, sin totales.
+- Cada movimiento dice quién lo registró; tocando el clip se ve el comprobante.
+Los instructores no registran gastos.
+Las mensualidades y demás cobros a alumnos no se registran aquí: se suman solos a los totales desde Cobranza.`,
   },
   {
     slug: 'cobros-en-linea',
@@ -257,15 +265,15 @@ Las comisiones las cobra el proveedor de pagos según tu contrato con él.`,
     section: 'money',
     audience: 'staff',
     title: 'Reportes',
-    summary: 'Finanzas, por cobrar, gastos e ingresos, alumnos, asistencia y grados.',
+    summary: 'Finanzas, por cobrar, alumnos, asistencia y grados.',
     body: `En Reportes:
 - Finanzas: ingresos por mes y por concepto. Solo dueño y administradores.
 - Por cobrar: quién debe y desde cuándo. Solo dueño y administradores.
-- Gastos e ingresos: gastos y otros ingresos (renta, luz, seminarios…), incluidos los fijos de cada mes. Solo dueño y administradores.
 - Alumnos: altas, bajas y activos.
 - Asistencia: por clase, por día y por instructor (cuántas clases dio cada quien).
 - Grados: exámenes y promociones del periodo, y cuántos alumnos hay en cada grado.
 
+Los gastos y otros ingresos se registran en Cobranza → Gastos e ingresos, y se reflejan en Finanzas.
 En el plan Básico las pestañas de dinero no están incluidas.`,
   },
 

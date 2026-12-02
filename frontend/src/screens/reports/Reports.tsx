@@ -1,6 +1,6 @@
 /** Reportes: el dinero (finanzas, por cobrar, gastos e ingresos) solo para dueño/admin; lo demás para el personal */
 import React, { useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRanksEnabled, useSession } from '../../session/SessionProvider';
 import { Screen } from '../../ui/Screen';
 import { Card, Text } from '../../ui/primitives';
@@ -10,13 +10,13 @@ import { t } from '../../i18n';
 import { Tabs } from '../../ui/forms';
 import { useLanguage } from '../../i18n';
 import { FinanceTab, ReceivablesTab } from './Finance';
-import { MovementsTab } from './Movements';
 import { AttendanceTab, MembersTab, RanksReportTab } from './Activity';
 import { rt } from './bits';
 import { HelpTitle } from '../../screens/help/Help';
 
-type Tab = 'finance' | 'receivables' | 'movements' | 'members' | 'attendance' | 'ranks';
-const MONEY: Tab[] = ['finance', 'receivables', 'movements'];
+// Gastos e ingresos se registran en Cobranza (→ /billing?tab=movements)
+type Tab = 'finance' | 'receivables' | 'members' | 'attendance' | 'ranks';
+const MONEY: Tab[] = ['finance', 'receivables'];
 const OTHERS: Tab[] = ['members', 'attendance', 'ranks'];
 
 export function Reports() {
@@ -25,6 +25,8 @@ export function Reports() {
   const ranksOn = useRanksEnabled();
   const admin = hasRole('admin');
   const params = useLocalSearchParams<{ tab?: string }>();
+  // Enlaces viejos a Reportes → Gastos e ingresos
+  React.useEffect(() => { if (params.tab === 'movements') router.replace('/billing?tab=movements' as never); }, [params.tab]); // eslint-disable-line react-hooks/exhaustive-deps
   const others = ranksOn ? OTHERS : OTHERS.filter((x) => x !== 'ranks');
   const tabs = admin ? [...MONEY, ...others] : others;
   const initial = tabs.includes(params.tab as Tab) ? (params.tab as Tab) : tabs[0];
@@ -50,7 +52,6 @@ export function Reports() {
         ) : null}
         {!locked && tab === 'finance' ? <FinanceTab /> : null}
         {!locked && tab === 'receivables' ? <ReceivablesTab /> : null}
-        {!locked && tab === 'movements' ? <MovementsTab /> : null}
         {tab === 'members' ? <MembersTab /> : null}
         {tab === 'attendance' ? <AttendanceTab /> : null}
         {tab === 'ranks' ? <RanksReportTab /> : null}

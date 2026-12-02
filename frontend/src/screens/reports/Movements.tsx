@@ -1,4 +1,7 @@
-/** Gastos y otros ingresos del dojo: movimientos del mes, fijos mensuales y categorías */
+/**
+ * Gastos y otros ingresos del dojo (Cobranza → Gastos e ingresos): movimientos del mes, fijos mensuales y categorías.
+ * Modo staff (recepción): solo registra gastos con foto del comprobante y ve los suyos, sin totales.
+ */
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -16,6 +19,7 @@ import { t } from '../../i18n';
 import { dayShort, money } from '../../utils/format';
 import { Tile } from '../billing/bits';
 import { ExportButton, exportCsv, monthLong, rt, ymdLocal } from './bits';
+import { ImageAttach, openImage } from '../../ui/ImageAttach';
 
 type Msg = { tone: 'success' | 'danger'; text: string } | null;
 const METHODS = ['cash', 'transfer', 'card', 'other'] as const;
@@ -24,10 +28,12 @@ const lastDay = (ym: string) => { const [y, m] = ym.split('-').map(Number); retu
 const shiftMonth = (ym: string, n: number) => { const [y, m] = ym.split('-').map(Number); return ymdLocal(new Date(y, m - 1 + n, 1)).slice(0, 7); };
 
 // ---------------------------------------------------------------------------
-function EntryDialog({ visible, kind, entry, categories, defaultDate, onClose, onSaved }: {
+function EntryDialog({ visible, kind, entry, categories, defaultDate, onClose, onSaved, staff }: {
   visible: boolean; kind: FinKind; entry: FinEntry | null; categories: FinCategory[]; defaultDate: string;
-  onClose: () => void; onSaved: (text: string) => void;
+  onClose: () => void; onSaved: (text: string) => void; staff?: boolean;
 }) {
+  const [receipt, setReceipt] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
   const [k, setK] = useState<FinKind>(kind);
   const [cat, setCat] = useState<number | null>(null);
   const [amount, setAmount] = useState('');
@@ -44,14 +50,17 @@ function EntryDialog({ visible, kind, entry, categories, defaultDate, onClose, o
     setK(entry?.kind ?? kind); setCat(entry?.category_id ?? null); setAmount(entry ? String(entry.amount) : '');
     setDate(entry?.entry_date ?? defaultDate); setDesc(entry?.description ?? ''); setMethod(entry?.method ?? null);
     setRef(entry?.reference ?? ''); setNotes(entry?.notes ?? ''); setErr(null); setConfirmDel(false);
+    setReceipt(entry?.receipt_url ?? null); setTried(false);
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   const opts = categories.filter((c) => c.kind === k && (c.active || c.id === cat)).map((c) => ({ value: c.id, label: c.name }));
 
   async function save() {
     const n = num(amount);
+    setTried(true);
     if (!cat || !(n > 0) || !date) { setErr(rt('required')); return; }
+    if (staff && !receipt) { setErr(rt('receiptRequired')); return; }
     setBusy('save'); setErr(null);
-    const b = { kind: k, category_id: cat, amount: n, entry_date: date, description: desc.trim() || null, method: (method as FinEntry['method']) ?? null, reference: ref.trim() || null, notes: notes.trim() || null };
+    const b = { kind: k, category_id: cat, amount: n, entry_date: date, description: desc.trim() || null, method: (method as FinEntry['method']) ?? null, reference: ref.trim() || null, notes: notes.trim() || null, receipt_url: receipt };
     try {
       if (entry) await financeApi.updateEntry(entry.id, b); else await financeApi.createEntry(b);
       onSaved(rt('saved'));
@@ -93,6 +102,14 @@ function EntryDialog({ visible, kind, entry, categories, defaultDate, onClose, o
             <Field label={rt('reference')} value={ref} onChangeText={setRef} maxLength={100} />
           </FormGrid>
           <Field label={rt('notes')} value={notes} onChangeText={setNotes} maxLength={500} multiline />
+          {k === 'expense' ? (
+            <View style={{ gap: 4 }}>
+              <Text variant="smallStrong">{rt('receipt')}{staff ? ' *' : ''}</Text>
+              <ImageAttach url={receipt} onChange={setReceipt} upload={financeApi.uploadReceipt} required={staff} invalid={tried}
+                label={rt('receiptAdd')} changeLabel={rt('receiptChange')} removeLabel={rt('receiptRemove')} />
+            </View>
+          ) : null}
+          {entry?.created_by_name ? <Text variant="caption" color={palette.ink2}>{rt('recordedBy', { name: entry.created_by_name })}</Text> : null}
           {entry?.recurring_id ? <Text variant="caption" color={palette.ink2}>{rt('fixed')}</Text> : null}
         </View>
       )}
@@ -227,7 +244,7 @@ function CategoriesDialog({ visible, categories, onClose, onChanged }: {
 }
 
 // ---------------------------------------------------------------------------
-export function MovementsTab() {
+export function MovementsTab({ staff, newExpense = 0 }: { staff?: boolean; newExpense?: number }) {
   const wide = useIsWide();
   const router = useRouter();
   const [month, setMonth] = useState(ymdLocal(new Date()).slice(0, 7));
@@ -235,7 +252,9 @@ export function MovementsTab() {
   const range = { from: `${month}-01`, to: lastDay(month) };
   const entries = useApi(() => financeApi.entries(range), [month, version]);
   const cats = useApi(() => financeApi.categories(), [version]);
-  const recurring = useApi(() => financeApi.recurring(), [version]);
+  const recurring = useApi(() => (staff ? Promise.resolve([]) : financeApi.recurring()), [version, staff]);
+  // "Registrar gasto" desde el inicio o el encabezado de Cobranza: abre el formulario
+  useEffect(() => { if (newExpense) setDialog({ kind: 'expense', entry: null }); }, [newExpense]);
   const [dialog, setDialog] = useState<{ kind: FinKind; entry: FinEntry | null } | null>(null);
   const [recDialog, setRecDialog] = useState<{ item: FinRecurring | null } | null>(null);
   const [catsOpen, setCatsOpen] = useState(false);
@@ -261,19 +280,20 @@ export function MovementsTab() {
         </View>
         <View style={{ flexDirection: 'row', gap: space.xs, flexWrap: wide ? 'wrap' : 'nowrap' }}>
           <Button label={rt('newExpense')} icon="minus-circle" onPress={() => setDialog({ kind: 'expense', entry: null })} style={wide ? undefined : { flex: 1 }} />
-          <Button label={rt('newIncome')} variant="secondary" icon="plus-circle" onPress={() => setDialog({ kind: 'income', entry: null })} style={wide ? undefined : { flex: 1 }} />
+          {staff ? null : <Button label={rt('newIncome')} variant="secondary" icon="plus-circle" onPress={() => setDialog({ kind: 'income', entry: null })} style={wide ? undefined : { flex: 1 }} />}
         </View>
       </View>
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
       {entries.error ? <Notice tone="danger">{entries.error}</Notice> : null}
 
-      <Card style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.lg }}>
+      {staff ? <Text variant="small" color={palette.ink2}>{rt('staffHint')}</Text> : null}
+      {staff ? null : <Card style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.lg }}>
         <Tile label={rt('monthIncome')} value={money(meta?.income_total ?? 0, cur)} />
         <Tile label={rt('monthExpense')} value={money(meta?.expense_total ?? 0, cur)} />
         <Tile label={rt('monthNet')} value={money(meta?.net ?? 0, cur)} tone={(meta?.net ?? 0) < 0 ? palette.danger : undefined} />
-      </Card>
+      </Card>}
 
-      {rows.length ? (
+      {rows.length && !staff ? (
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
           <ExportButton onPress={() => exportCsv(`gastos_ingresos_${month}`, [rt('date'), rt('kind'), rt('category'), rt('description'), rt('amount'), rt('method'), rt('reference'), rt('notes')],
             rows.map((e) => [e.entry_date, rt(`k_${e.kind}`), e.category, e.description, e.kind === 'expense' ? -e.amount : e.amount, e.method ? rt(`m_${e.method}`) : '', e.reference, e.notes]))} />
@@ -314,25 +334,28 @@ export function MovementsTab() {
         {sorted.map((e, i) => (
           <View key={e.id}>
             {i > 0 || tuition?.count ? <Divider /> : null}
-            <Pressable accessibilityRole="button" onPress={() => setDialog({ kind: e.kind, entry: e })}
+            <Pressable accessibilityRole="button"
+              onPress={() => (staff ? (e.receipt_url ? openImage(e.receipt_url) : undefined) : setDialog({ kind: e.kind, entry: e }))}
               style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md }}>
               <Icon name={e.kind === 'expense' ? 'arrow-up-right' : 'arrow-down-left'} size={18} color={palette.ink2} />
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Text variant="bodyStrong" numberOfLines={1}>{e.description || e.category}</Text>
                 <Text variant="caption" color={palette.ink2} numberOfLines={1}>
-                  {[dayShort(e.entry_date), e.description ? e.category : null, e.method ? rt(`m_${e.method}`) : null, e.reference].filter(Boolean).join(' · ')}
+                  {[dayShort(e.entry_date), e.description ? e.category : null, e.method ? rt(`m_${e.method}`) : null, e.reference,
+                    !staff && e.created_by_name && e.created_by !== null && !e.recurring_id ? rt('byName', { name: e.created_by_name }) : null].filter(Boolean).join(' · ')}
                 </Text>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 4 }}>
                 <Text variant="bodyStrong">{e.kind === 'expense' ? '−' : '+'}{money(e.amount, e.currency)}</Text>
                 {e.recurring_id ? <Badge label={rt('fixed')} /> : null}
+                {e.receipt_url ? <Icon name="paperclip" size={14} color={palette.ink3} /> : null}
               </View>
             </Pressable>
           </View>
         ))}
       </Card>
 
-      <Card style={{ gap: space.sm }}>
+      {staff ? null : <Card style={{ gap: space.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, flexWrap: 'wrap' }}>
           <Text variant="bodyStrong">{rt('recurringTitle')}</Text>
           <View style={{ flexDirection: 'row', gap: space.xs }}>
@@ -355,10 +378,10 @@ export function MovementsTab() {
             </Pressable>
           </View>
         ))}
-      </Card>
+      </Card>}
 
       <EntryDialog visible={!!dialog} kind={dialog?.kind ?? 'expense'} entry={dialog?.entry ?? null} categories={categories} defaultDate={defaultDate}
-        onClose={() => setDialog(null)} onSaved={changed} />
+        onClose={() => setDialog(null)} onSaved={changed} staff={staff} />
       <RecurringDialog visible={!!recDialog} item={recDialog?.item ?? null} categories={categories} onClose={() => setRecDialog(null)} onSaved={changed} />
       <CategoriesDialog visible={catsOpen} categories={categories} onClose={() => setCatsOpen(false)} onChanged={() => setVersion((v) => v + 1)} />
     </View>
