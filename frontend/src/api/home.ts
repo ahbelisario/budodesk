@@ -18,7 +18,11 @@ export type DashboardSummary = {
   upcoming_exams: { id: number; title: string; exam_date: string; discipline: string; candidates: number }[];
   finance: null | {
     currency: string;
-    revenue: { this_month: number; last_month: number; last_month_to_date: number };
+    revenue: {
+      this_month: number; last_month: number; last_month_to_date: number;
+      /** desglose: cobros a alumnos y otros ingresos capturados a mano (solo admin con finanzas) */
+      payments_this_month: number; other_this_month: number; includes_other: boolean;
+    };
     receivables: { open_balance: number; overdue_balance: number; overdue_people: number; due_next_7d: number };
   };
 };
@@ -31,7 +35,7 @@ export type DashboardTodo = {
   birthdays: { user_id: number; first_name: string; last_name: string | null; date_of_birth: string }[];
 };
 
-export type Revenue = { months: { month: string; total: number }[] };
+export type Revenue = { months: { month: string; total: number; payments: number; other: number }[]; includes_other: boolean };
 
 export const adminHome = {
   summary: () => api.get<DashboardSummary>('/dashboard/summary'),

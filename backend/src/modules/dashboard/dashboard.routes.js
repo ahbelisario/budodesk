@@ -8,11 +8,23 @@ const { authenticate, requireDojo, requireRole } = require('../../middleware/aut
 const { validate } = require('../../middleware/validate');
 const { getDojo } = require('../../utils/dojo');
 const { todayIn, addDays, addMonths } = require('../../utils/dates');
+const { planOf } = require('../../services/subscription');
 
 const router = express.Router();
 router.use(authenticate, requireDojo, requireRole('admin', 'staff', 'instructor'));
 
 const AT_RISK_DAYS = 14;
+
+/**
+ * Los "otros ingresos" capturados a mano (Cobranza → Gastos e ingresos) se suman a los
+ * cobros de alumnos solo para admin/dueño y si el plan incluye finanzas. El staff sigue
+ * viendo únicamente lo cobrado a alumnos.
+ */
+async function includesOther(req) {
+  if (!req.auth.roles.includes('admin')) return false;
+  const p = await planOf(req.auth.dojoId);
+  return !!p.limits.finance;
+}
 
 async function dates(req) {
   const dojo = await getDojo(req);
@@ -83,13 +95,30 @@ router.get('/summary', async (req, res) => {
               COALESCE(SUM(CASE WHEN paid_at >= :prevMonthStart AND paid_at < DATE_ADD(:prevMonthStart, INTERVAL DATEDIFF(:today, :monthStart) + 1 DAY)
                                 THEN amount - refunded_amount END), 0) AS last_month_to_date
          FROM payments WHERE dojo_id = :dojoId AND status IN ('completed','partially_refunded') AND paid_at >= :prevMonthStart`, p);
+    const other = { this_month: 0, last_month: 0, last_month_to_date: 0 };
+    const withOther = await includesOther(req);
+    if (withOther) {
+      const [o] = await req.tdb.query(
+        `SELECT COALESCE(SUM(CASE WHEN entry_date >= :monthStart THEN amount END), 0) AS this_month,
+                COALESCE(SUM(CASE WHEN entry_date < :monthStart THEN amount END), 0) AS last_month,
+                COALESCE(SUM(CASE WHEN entry_date < :monthStart AND entry_date <= DATE_ADD(:prevMonthStart, INTERVAL DATEDIFF(:today, :monthStart) DAY)
+                                  THEN amount END), 0) AS last_month_to_date
+           FROM finance_entries WHERE dojo_id = :dojoId AND kind = 'income' AND entry_date >= :prevMonthStart AND entry_date <= :today`, p);
+      Object.assign(other, o);
+    }
+    const sum = (k) => Number(rev[k] || 0) + Number(other[k] || 0);
+    const revenue = {
+      this_month: sum('this_month'), last_month: sum('last_month'), last_month_to_date: sum('last_month_to_date'),
+      payments_this_month: Number(rev.this_month || 0), other_this_month: Number(other.this_month || 0),
+      includes_other: withOther,
+    };
     const [rec] = await req.tdb.query(
       `SELECT COALESCE(SUM(total - amount_paid), 0) AS open_balance,
               COALESCE(SUM(CASE WHEN due_date < :today THEN total - amount_paid END), 0) AS overdue_balance,
               COUNT(DISTINCT CASE WHEN due_date < :today THEN user_id END) AS overdue_people,
               COALESCE(SUM(CASE WHEN due_date BETWEEN :today AND :d7 THEN total - amount_paid END), 0) AS due_next_7d
          FROM charges WHERE dojo_id = :dojoId AND status IN ('pending','partial')`, p);
-    finance = { currency: dojo.currency, revenue: rev, receivables: rec };
+    finance = { currency: dojo.currency, revenue, receivables: rec };
   }
 
   const n = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v == null ? 0 : Number(v)]));
@@ -105,24 +134,31 @@ router.get('/summary', async (req, res) => {
       exam_eligible: Number(eligible.n),
       today_classes: todayClasses,
       upcoming_exams: upcomingExams,
-      finance: finance && { currency: finance.currency, revenue: n(finance.revenue), receivables: n(finance.receivables) },
+      finance: finance && { currency: finance.currency, revenue: finance.revenue, receivables: n(finance.receivables) },
     },
   });
 });
 
-// Ingresos por mes (últimos N meses) y por método
+// Ingresos por mes (últimos N meses): cobros a alumnos (por método) + otros ingresos (solo admin)
 router.get('/revenue', requireRole('admin', 'staff'), validate({ query: z.object({ months: z.coerce.number().int().min(1).max(36).default(12) }) }), async (req, res) => {
-  const { monthStart } = await dates(req);
+  const { monthStart, today } = await dates(req);
   const from = addMonths(monthStart, -(req.valid.query.months - 1));
   const rows = await req.tdb.query(
     `SELECT DATE_FORMAT(paid_at, '%Y-%m') AS month, method, SUM(amount - refunded_amount) AS total, COUNT(*) AS payments
        FROM payments WHERE dojo_id = :dojoId AND status IN ('completed','partially_refunded') AND paid_at >= :from
       GROUP BY month, method ORDER BY month`, { from });
+  const withOther = await includesOther(req);
+  const otherRows = withOther ? await req.tdb.query(
+    `SELECT DATE_FORMAT(entry_date, '%Y-%m') AS month, SUM(amount) AS total
+       FROM finance_entries WHERE dojo_id = :dojoId AND kind = 'income' AND entry_date >= :from AND entry_date <= :today
+      GROUP BY month`, { from, today }) : [];
   const months = [];
   for (let m = from; m <= monthStart; m = addMonths(m, 1)) months.push(m.slice(0, 7));
   const data = months.map((month) => {
     const r = rows.filter((x) => x.month === month);
-    return { month, total: r.reduce((s, x) => s + Number(x.total), 0), by_method: Object.fromEntries(r.map((x) => [x.method, Number(x.total)])) };
+    const payments = r.reduce((s, x) => s + Number(x.total), 0);
+    const other = Number(otherRows.find((x) => x.month === month)?.total || 0);
+    return { month, total: payments + other, payments, other, by_method: Object.fromEntries(r.map((x) => [x.method, Number(x.total)])) };
   });
   const byPlan = await req.tdb.query(
     `SELECT pl.name AS plan, SUM(pa.amount) AS total
@@ -133,7 +169,7 @@ router.get('/revenue', requireRole('admin', 'staff'), validate({ query: z.object
        JOIN plans pl ON pl.dojo_id = ms.dojo_id AND pl.id = ms.plan_id
       WHERE pa.dojo_id = :dojoId AND py.status = 'completed' AND py.paid_at >= :from
       GROUP BY pl.id ORDER BY total DESC`, { from });
-  res.json({ status: 'success', data: { months: data, by_plan: byPlan } });
+  res.json({ status: 'success', data: { months: data, by_plan: byPlan, includes_other: withOther } });
 });
 
 // Asistencia por día y mapa día/hora

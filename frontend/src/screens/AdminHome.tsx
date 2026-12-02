@@ -20,13 +20,14 @@ import { capitalize, dayLong, dayShort, fullName, greeting, hm, money, parseDay 
 const monthName = (ym: string, style: 'long' | 'short' = 'long') =>
   new Intl.DateTimeFormat(getLanguage() === 'en' ? 'en-US' : 'es-MX', { month: style }).format(parseDay(`${ym}-01`));
 
-function Kpi({ label, value, foot, tone, bar }: { label: string; value: string; foot?: string; tone?: 'good' | 'bad'; bar?: number }) {
+function Kpi({ label, value, foot, tone, bar, detail }: { label: string; value: string; foot?: string; tone?: 'good' | 'bad'; bar?: number; detail?: string }) {
   const wide = useIsWide();
   return (
     <Card style={{ flexGrow: 1, flexShrink: 1, flexBasis: wide ? 210 : 140, minWidth: 0 }} padding={wide ? 20 : 16}>
       <Text variant="small" color={palette.ink2}>{label}</Text>
       <Text variant="number" style={wide ? undefined : { fontSize: 24, lineHeight: 30 }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
       {bar != null ? <ProgressBar value={bar} label={label} /> : null}
+      {detail ? <Text variant="small" color={palette.ink2}>{detail}</Text> : null}
       {foot ? <Text variant="small" color={tone === 'good' ? palette.success : tone === 'bad' ? palette.danger : palette.ink2}
         style={{ fontFamily: tone ? fonts.bodyMedium : fonts.body }}>{foot}</Text> : null}
     </Card>
@@ -74,21 +75,35 @@ function TodayClasses({ s }: { s: DashboardSummary }) {
   );
 }
 
+const OTHER_INCOME = '#8A8273';
+
 function RevenueChart({ revenue, currency }: { revenue: Revenue; currency: string }) {
   const { accent } = useTheme();
   const max = Math.max(1, ...revenue.months.map((m) => m.total));
+  // el mes actual va resaltado (alumnos en el color del dojo); el resto en tonos neutros
   const fmt = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(Math.round(n)));
+  const stacked = revenue.includes_other && revenue.months.some((m) => m.other > 0);
+  const label = (m: Revenue['months'][number]) => stacked
+    ? `${monthName(m.month)}: ${money(m.total, currency)} (${t('home.fromMembers')} ${money(m.payments, currency)}, ${t('home.otherIncome')} ${money(m.other, currency)})`
+    : `${monthName(m.month)}: ${money(m.total, currency)}`;
   return (
     <Card>
       <SectionHeader title={t('home.revenueByMonth')} action={<Text variant="small" color={palette.ink2}>{t('home.last6')} · {currency}</Text>} />
-      <View accessibilityRole="image" accessibilityLabel={revenue.months.map((m) => `${monthName(m.month)}: ${money(m.total, currency)}`).join(', ')}
+      <View accessibilityRole="image" accessibilityLabel={revenue.months.map(label).join(', ')}
         style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, height: 180, marginTop: space.xs }}>
         {revenue.months.map((m, i) => {
           const last = i === revenue.months.length - 1;
+          const h = Math.max(4, (m.total / max) * 140);
+          const otherH = m.total > 0 && stacked ? (m.other / m.total) * h : 0;
+          const payColor = last ? accent : '#D9D4C8';
           return (
             <View key={m.month} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 6, height: '100%' }}>
               <Text variant="caption" color={last ? palette.ink : palette.ink2}>{fmt(m.total)}</Text>
-              <View style={{ width: '100%', maxWidth: 56, height: Math.max(4, (m.total / max) * 140), borderTopLeftRadius: 6, borderTopRightRadius: 6, backgroundColor: last ? accent : '#D9D4C8' }} />
+              <View style={{ width: '100%', maxWidth: 56, height: h, borderTopLeftRadius: 6, borderTopRightRadius: 6, overflow: 'hidden', backgroundColor: payColor }}>
+                {otherH > 0 ? (
+                  <View style={{ height: otherH, backgroundColor: OTHER_INCOME, opacity: last ? 1 : 0.6, borderBottomWidth: otherH < h ? 2 : 0, borderBottomColor: palette.surface }} />
+                ) : null}
+              </View>
             </View>
           );
         })}
@@ -100,6 +115,16 @@ function RevenueChart({ revenue, currency }: { revenue: Revenue; currency: strin
           </Text>
         ))}
       </View>
+      {stacked ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.xs }}>
+          {[{ c: '#D9D4C8', o: 1, l: t('home.fromMembers') }, { c: OTHER_INCOME, o: 0.6, l: t('home.otherIncome') }].map((x) => (
+            <View key={x.l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: x.c, opacity: x.o }} />
+              <Text variant="small" color={palette.ink2}>{x.l}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </Card>
   );
 }
@@ -205,7 +230,10 @@ export function AdminHome() {
     const thisMonth = monthName(s.today.slice(0, 7));
     const prevMonthDate = parseDay(`${s.today.slice(0, 7)}-01`); prevMonthDate.setMonth(prevMonthDate.getMonth() - 1);
     const prevMonth = new Intl.DateTimeFormat(getLanguage() === 'en' ? 'en-US' : 'es-MX', { month: 'long' }).format(prevMonthDate);
-    kpis.push(<Kpi key="rev" label={t('home.revenueMonth', { month: thisMonth })} value={money(f.revenue.this_month, f.currency)}
+    const detail = f.revenue.includes_other && f.revenue.other_this_month > 0
+      ? `${t('home.fromMembers')} ${money(f.revenue.payments_this_month, f.currency)} · ${t('home.otherIncome')} ${money(f.revenue.other_this_month, f.currency)}`
+      : undefined;
+    kpis.push(<Kpi key="rev" label={t('home.revenueMonth', { month: thisMonth })} value={money(f.revenue.this_month, f.currency)} detail={detail}
       foot={pct == null ? undefined : `${pct >= 0 ? '▲' : '▼'} ${t('home.vsLastMonth', { pct: Math.abs(pct), month: prevMonth })}`}
       tone={pct == null ? undefined : pct >= 0 ? 'good' : 'bad'} />);
     kpis.push(<Kpi key="rec" label={t('home.receivable')} value={money(f.receivables.open_balance, f.currency)}

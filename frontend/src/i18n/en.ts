@@ -116,6 +116,8 @@ export const en: Shape<typeof es> = {
     attendanceDetail: '{{attended}} attended · {{noShow}} no-shows',
     revenueByMonth: 'Revenue by month',
     last6: 'Last 6 months',
+    fromMembers: 'Students',
+    otherIncome: 'Other income',
     todo: 'To do',
     allClear: 'All clear. Nothing pending right now.',
     todoOverdue: { one: '1 person with an overdue payment', other: '{{count}} with overdue payments' },

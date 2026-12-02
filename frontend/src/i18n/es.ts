@@ -112,6 +112,8 @@ export const es = {
     attendanceDetail: '{{attended}} asistencias · {{noShow}} faltas',
     revenueByMonth: 'Ingresos por mes',
     last6: 'Últimos 6 meses',
+    fromMembers: 'Alumnos',
+    otherIncome: 'Otros ingresos',
     todo: 'Pendientes',
     allClear: 'Todo en orden. No hay pendientes por ahora.',
     todoOverdue: { one: '1 persona con pago vencido', other: '{{count}} con pago vencido' },

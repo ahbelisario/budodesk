@@ -260,3 +260,39 @@ describe('gastos registrados por el staff (recepción)', () => {
     await pool.query("DELETE FROM dojo_member_roles WHERE dojo_id = 1 AND user_id = 2 AND role = 'staff'");
   });
 });
+
+// ===========================================================================
+describe('inicio: los ingresos incluyen los registrados a mano (solo admin)', () => {
+  test('admin ve cobros + otros ingresos; el staff solo lo cobrado a alumnos', async () => {
+    const cats = ok(await api('get', '/finance/categories', T.admin));
+    const income = cats.find((c) => c.kind === 'income' && c.active);
+    const e = ok(await api('post', '/finance/entries', T.admin, { kind: 'income', category_id: income.id, amount: 777, entry_date: TODAY, description: 'Seminario' }), 201);
+
+    const a = ok(await api('get', '/dashboard/summary', T.admin)).finance.revenue;
+    assert.equal(a.includes_other, true);
+    assert.ok(a.other_this_month >= 777);
+    assert.equal(a.this_month, a.payments_this_month + a.other_this_month);
+    const ra = ok(await api('get', '/dashboard/revenue?months=2', T.admin));
+    assert.equal(ra.includes_other, true);
+    const last = ra.months.at(-1);
+    assert.equal(last.other, a.other_this_month);
+    assert.equal(last.payments, a.payments_this_month);
+    assert.equal(last.total, last.payments + last.other);
+
+    await pool.query("INSERT IGNORE INTO dojo_member_roles (dojo_id, user_id, role) VALUES (1, 2, 'staff')");
+    try {
+      const staff = (await request(app).post('/api/v2/auth/login').send({ identifier: 'alumno@seikoukan.mx', password: PASSWORD })).body.data.access_token;
+      const s = ok(await api('get', '/dashboard/summary', staff)).finance.revenue;
+      assert.equal(s.includes_other, false);
+      assert.equal(s.other_this_month, 0);
+      assert.equal(s.this_month, a.payments_this_month);
+      const rs = ok(await api('get', '/dashboard/revenue?months=2', staff));
+      assert.equal(rs.includes_other, false);
+      assert.equal(rs.months.at(-1).total, a.payments_this_month);
+    } finally {
+      await pool.query("DELETE FROM dojo_member_roles WHERE dojo_id = 1 AND user_id = 2 AND role = 'staff'");
+    }
+
+    ok(await api('delete', `/finance/entries/${e.id}`, T.admin));
+  });
+});
