@@ -109,6 +109,10 @@ export const platformEs = {
   s3_testOk: 'Conexión correcta: se pudo escribir y borrar en el bucket.',
 
   list_title: 'Respaldos',
+  list_summary: '%{local} en el servidor',
+  list_summaryS3: '%{local} en el servidor · %{s3} en S3',
+  list_hint: 'Solo se muestran los que puedes descargar y los que fallaron en los últimos 7 días.',
+  onlyS3: 'Solo en S3',
   list_empty: 'Aún no hay respaldos',
   list_emptyBody: 'Usa «Respaldar ahora» o activa los automáticos.',
   st_running: 'En curso', st_ok: 'Listo', st_failed: 'Falló',
@@ -366,6 +370,10 @@ export const platformEn: Shape<typeof platformEs> = {
   s3_testOk: 'Connection OK: it could write and delete in the bucket.',
 
   list_title: 'Backups',
+  list_summary: '%{local} on the server',
+  list_summaryS3: '%{local} on the server · %{s3} in S3',
+  list_hint: 'Only backups you can download and failures from the last 7 days are shown.',
+  onlyS3: 'Only in S3',
   list_empty: 'No backups yet',
   list_emptyBody: 'Use “Back up now” or turn on automatic backups.',
   st_running: 'Running', st_ok: 'Done', st_failed: 'Failed',

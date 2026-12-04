@@ -153,16 +153,50 @@ function exists(file) {
   try { return fs.statSync(file).isFile(); } catch { return false; }
 }
 
+const FAILED_VISIBLE_DAYS = 7;   // los fallidos recientes se ven en la lista
+const FAILED_KEEP_DAYS = 30;     // y se borran del registro después de esto
+
+/**
+ * Solo lo que sirve: respaldos que se pueden descargar (servidor o S3), el que está en curso
+ * y los que fallaron en los últimos días. Los que ya no existen en ningún lado no se muestran.
+ */
 async function listBackups() {
   const [rows] = await pool.query(
-    `SELECT b.*, CONCAT_WS(' ', p.first_name, p.last_name) AS created_by_name
+    `SELECT b.*, CONCAT_WS(' ', p.first_name, p.last_name) AS created_by_name,
+            (b.started_at > NOW() - INTERVAL ${FAILED_VISIBLE_DAYS} DAY) AS recent
        FROM backups b LEFT JOIN user_profiles p ON p.user_id = b.created_by
-      ORDER BY b.started_at DESC, b.id DESC LIMIT 60`);
-  return rows.map((b) => ({
-    ...b,
-    local_available: b.status === 'ok' && !b.local_deleted_at && exists(path.join(dir(), b.filename)),
-    s3_available: b.s3_status === 'ok',
-  }));
+      ORDER BY b.started_at DESC, b.id DESC LIMIT 200`);
+  return rows
+    .map(({ recent, ...b }) => ({
+      ...b,
+      recent: !!recent,
+      local_available: b.status === 'ok' && !b.local_deleted_at && exists(path.join(dir(), b.filename)),
+      s3_available: b.s3_status === 'ok',
+    }))
+    .filter((b) => b.local_available || b.s3_available || b.status === 'running' || b.s3_status === 'uploading'
+      || (b.status === 'failed' && b.recent))
+    .map(({ recent, ...b }) => b);
+}
+
+/** Cuántos respaldos hay disponibles en cada lugar */
+function summarize(list) {
+  return {
+    local: list.filter((b) => b.local_available).length,
+    s3: list.filter((b) => b.s3_available).length,
+  };
+}
+
+/**
+ * Borra del registro los respaldos que ya no existen en ningún lado (rotados del servidor y,
+ * si se copiaron, también de S3) y los fallidos viejos.
+ */
+async function purgeGone() {
+  await pool.query(
+    `DELETE FROM backups
+      WHERE (status = 'ok' AND local_deleted_at IS NOT NULL
+             AND (s3_status IS NULL OR s3_status IN ('none', 'deleted', 'failed')))
+         OR (status = 'failed' AND started_at < NOW() - INTERVAL ${FAILED_KEEP_DAYS} DAY
+             AND (s3_status IS NULL OR s3_status <> 'ok'))`);
 }
 
 async function getBackup(id) {
@@ -323,6 +357,7 @@ async function rotateLocal(keep) {
     await fsp.rm(path.join(dir(), b.filename), { force: true });
     await pool.query('UPDATE backups SET local_deleted_at = NOW() WHERE id = :id', { id: b.id });
   }
+  await purgeGone();
 }
 
 /** Deja en S3 solo las últimas `s3_keep` copias */
@@ -338,6 +373,7 @@ async function rotateS3(settings) {
       console.error('[respaldos] no se pudo borrar de S3:', s3.describe(e));
     }
   }
+  await purgeGone();
 }
 
 // ---------------------------------------------------------------------------
@@ -410,6 +446,6 @@ async function openDownload(claims) {
 
 module.exports = {
   getSettings, publicSettings, updateSettings, testS3, listBackups, getBackup, startBackup,
-  tick, isDue, lastSlot, startScheduler, issueLink, verifyLink, openDownload, rotateLocal,
+  tick, isDue, lastSlot, startScheduler, issueLink, verifyLink, openDownload, rotateLocal, purgeGone, summarize,
   isRunning: () => current !== null,
 };

@@ -295,9 +295,11 @@ router.post('/signups/:id/reject', validate({
 // ===========================================================================
 router.get('/backups', async (_req, res) => {
   const s = await backups.getSettings();
+  await backups.purgeGone(); // limpia los registros de respaldos que ya no existen en ningún lado
+  const list = await backups.listBackups();
   res.json({
     status: 'success',
-    data: { settings: backups.publicSettings(s), backups: await backups.listBackups(), running: backups.isRunning() },
+    data: { settings: backups.publicSettings(s), backups: list, summary: backups.summarize(list), running: backups.isRunning() },
   });
 });
 

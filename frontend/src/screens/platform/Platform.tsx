@@ -710,8 +710,9 @@ function BackupRow({ b, onRestore, onError }: { b: Backup; onRestore: () => void
   }
   const icon = b.status === 'ok' ? 'check-circle' : b.status === 'failed' ? 'x-circle' : 'loader';
   const color = b.status === 'ok' ? palette.success : b.status === 'failed' ? palette.danger : palette.ink2;
-  const s3Line = b.s3_status === 'ok' ? pt('inS3') : b.s3_status === 'uploading' ? pt('s3_uploading')
-    : b.s3_status === 'failed' ? pt('s3_failed') : b.s3_status === 'deleted' ? pt('s3_deleted') : null;
+  // Solo se listan los disponibles: si ya no está en el servidor, es porque sigue en S3
+  const s3Line = b.s3_status === 'ok' ? (b.local_available ? pt('inS3') : pt('onlyS3')) : b.s3_status === 'uploading' ? pt('s3_uploading')
+    : b.s3_status === 'failed' ? pt('s3_failed') : null;
 
   return (
     <View style={{ gap: space.xs, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: palette.lineSoft }}>
@@ -733,7 +734,7 @@ function BackupRow({ b, onRestore, onError }: { b: Backup; onRestore: () => void
       {b.status === 'failed' && b.error ? <Text variant="small" color={palette.danger} style={{ paddingLeft: 28 }}>{b.error}</Text> : null}
       {b.status === 'ok' ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingLeft: 28 }}>
-          <Badge label={b.local_available ? pt('inServer') : pt('inServerGone')} tone={b.local_available ? 'success' : 'neutral'} />
+          {b.local_available ? <Badge label={pt('inServer')} tone="success" /> : null}
           {s3Line ? <Badge label={s3Line} tone={b.s3_status === 'ok' ? 'success' : b.s3_status === 'failed' ? 'danger' : 'neutral'} /> : null}
         </View>
       ) : null}
@@ -802,7 +803,17 @@ function BackupsTab() {
       <ScheduleCard s={d.settings} onSaved={(s) => { setSettings(s); data.reload(); }} onRun={run} running={active} />
       <S3Card s={d.settings} onSaved={setSettings} />
       <Card style={{ gap: 0 }}>
-        <Text variant="bodyStrong" style={{ paddingBottom: space.sm }}>{pt('list_title')}</Text>
+        <View style={{ gap: 2, paddingBottom: space.sm }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.sm, flexWrap: 'wrap' }}>
+            <Text variant="bodyStrong">{pt('list_title')}</Text>
+            <Text variant="smallStrong" color={palette.ink2}>
+              {d.settings.s3_enabled || d.summary.s3 > 0
+                ? pt('list_summaryS3', { local: d.summary.local, s3: d.summary.s3 })
+                : pt('list_summary', { local: d.summary.local })}
+            </Text>
+          </View>
+          <Text variant="small" color={palette.ink2}>{pt('list_hint')}</Text>
+        </View>
         {err ? <Notice tone="danger">{err}</Notice> : null}
         {d.backups.length === 0 ? <EmptyState icon="archive" title={pt('list_empty')} body={pt('list_emptyBody')} /> : null}
         {d.backups.map((b) => <BackupRow key={b.id} b={b} onRestore={() => setRestore(b)} onError={setErr} />)}

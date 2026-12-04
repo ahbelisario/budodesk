@@ -323,8 +323,13 @@ describe('respaldos', () => {
     assert.equal(avail.length, 2);
     const files = fs.readdirSync(process.env.BACKUP_DIR).filter((f) => f.endsWith('.tar.gz'));
     assert.equal(files.length, 2);
-    assert.ok(list.find((b) => b.id === first.id).local_deleted_at);
-    assert.equal((await api('post', `/platform/backups/${first.id}/link`, T.super, {})).status, 400);
+    // el que ya no está en ningún lado no se lista y se borra del registro
+    assert.equal(list.find((b) => b.id === first.id), undefined);
+    const [[gone]] = await pool.query('SELECT COUNT(*) AS n FROM backups WHERE id = ?', [first.id]);
+    assert.equal(gone.n, 0);
+    assert.ok(list.every((b) => b.local_available || b.s3_available || b.status !== 'ok'), 'solo disponibles');
+    assert.equal(ok(await api('get', '/platform/backups', T.super)).summary.local, 2);
+    assert.equal((await api('post', `/platform/backups/${first.id}/link`, T.super, {})).status, 404);
     assert.equal((await api('put', '/platform/backups/settings', T.super, { backup_keep: 11 })).status, 400);
   });
 
@@ -427,7 +432,20 @@ describe('respaldos en S3', { skip: !S3_ENDPOINT && 'sin S3_TEST_ENDPOINT' }, ()
     await runAndWait();
     const list = ok(await api('get', '/platform/backups', T.super)).backups;
     assert.equal(list.filter((b) => b.s3_available).length, 2);
-    assert.ok(list.some((b) => b.s3_status === 'deleted'));
+    assert.ok(list.every((b) => b.local_available || b.s3_available || b.status !== 'ok'), 'solo disponibles');
+    const sum = ok(await api('get', '/platform/backups', T.super)).summary;
+    assert.equal(sum.s3, 2);
+    // un fallido reciente sí se ve; uno de hace más de 30 días se borra del registro
+    await pool.query(`INSERT INTO backups (filename, \`trigger\`, status, started_at, finished_at, error)
+      VALUES ('fallo-reciente.tar.gz', 'auto', 'failed', NOW() - INTERVAL 1 DAY, NOW(), 'x'),
+             ('fallo-viejo.tar.gz', 'auto', 'failed', NOW() - INTERVAL 40 DAY, NOW(), 'x'),
+             ('fallo-medio.tar.gz', 'auto', 'failed', NOW() - INTERVAL 10 DAY, NOW(), 'x')`);
+    const l2 = ok(await api('get', '/platform/backups', T.super)).backups.map((b) => b.filename);
+    assert.ok(l2.includes('fallo-reciente.tar.gz'));
+    assert.ok(!l2.includes('fallo-medio.tar.gz'), 'fallido de hace 10 días ya no se lista');
+    const [[v]] = await pool.query("SELECT COUNT(*) AS n FROM backups WHERE filename = 'fallo-viejo.tar.gz'");
+    assert.equal(v.n, 0);
+    await pool.query("DELETE FROM backups WHERE filename LIKE 'fallo-%'");
     const { S3Client, ListObjectsV2Command } = require('@aws-sdk/client-s3');
     const c = new S3Client({ region: 'us-east-1', endpoint: S3_ENDPOINT, forcePathStyle: true,
       credentials: { accessKeyId: 'prueba', secretAccessKey: 'secreto-de-prueba' } });

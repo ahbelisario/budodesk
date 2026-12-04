@@ -91,7 +91,7 @@ export const platformApi = {
   deleteDojo: (id: number, confirmSlug: string) =>
     request<{ id: number; slug: string; name: string; members: number; accounts_deleted: number }>(
       `/platform/dojos/${id}`, { method: 'DELETE', body: { confirm_slug: confirmSlug } }).then((r) => r.data),
-  backups: () => api.get<{ settings: BackupSettings; backups: Backup[]; running: boolean }>('/platform/backups'),
+  backups: () => api.get<{ settings: BackupSettings; backups: Backup[]; summary: { local: number; s3: number }; running: boolean }>('/platform/backups'),
   saveSettings: (b: SettingsPatch) => api.put<BackupSettings>('/platform/backups/settings', b),
   runNow: () => api.post<Backup>('/platform/backups/run'),
   testS3: (b: SettingsPatch) => api.post<{ ok: true }>('/platform/backups/s3/test', b),
