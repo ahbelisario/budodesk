@@ -7,6 +7,10 @@ Formato: `MAYOR.MENOR.PARCHE`.
 
 Cada versión se crea con `./release.sh` y queda marcada en git como `vX.Y.Z`.
 
+## [1.1.3] - 2026-12-04
+
+- Política de sesiones: duración máxima e inactividad, por plataforma y por dojo
+
 ## [1.1.2] - 2026-12-02
 
 - Inicio: los ingresos del mes incluyen los otros ingresos capturados a mano
