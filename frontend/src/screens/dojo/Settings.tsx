@@ -25,9 +25,10 @@ import { OnlinePayments } from './OnlinePayments';
 import { legalApi, type LegalTemplate, type RenderedTemplate } from '../../api/legal';
 import { LegalText } from '../../ui/LegalText';
 import { HelpTitle } from '../../screens/help/Help';
+import { DojoSecurityTab } from '../security/SessionPolicy';
 
 type Msg = { tone: 'success' | 'danger'; text: string } | null;
-type TabKey = 'general' | 'look' | 'classes' | 'payments' | 'legal' | 'activity';
+type TabKey = 'general' | 'look' | 'classes' | 'payments' | 'legal' | 'security' | 'activity';
 type S = Partial<DojoSettings>;
 
 const TIMEZONES = ['America/Mexico_City', 'America/Monterrey', 'America/Chihuahua', 'America/Hermosillo', 'America/Mazatlan', 'America/Tijuana', 'America/Cancun',
@@ -569,13 +570,14 @@ export function Settings() {
   return (
     <Screen maxWidth={900}>
       <HelpTitle title={dt('settings')} slug="ajustes" />
-      <Tabs value={tab} onChange={setTab} tabs={(['general', 'look', 'classes', 'payments', 'legal', 'activity'] as const).map((k) => ({ key: k, label: dt(`tab_${k}`) }))} />
+      <Tabs value={tab} onChange={setTab} tabs={(['general', 'look', 'classes', 'payments', 'legal', 'security', 'activity'] as const).map((k) => ({ key: k, label: dt(`tab_${k}`) }))} />
       <View key={tab}>
         {tab === 'general' ? <GeneralTab base={data.data} onSaved={onSaved} /> : null}
         {tab === 'look' ? <LookTab base={data.data} onSaved={onSaved} /> : null}
         {tab === 'classes' ? <ClassesTab base={data.data} onSaved={onSaved} /> : null}
         {tab === 'payments' ? <PaymentsTab /> : null}
         {tab === 'legal' ? <LegalTab base={data.data} onSaved={onSaved} /> : null}
+        {tab === 'security' ? <DojoSecurityTab /> : null}
         {tab === 'activity' ? <ActivityTab /> : null}
       </View>
     </Screen>

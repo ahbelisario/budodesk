@@ -1,4 +1,4 @@
-/** Plataforma → Seguridad: reglas de contraseña para toda la plataforma */
+/** Plataforma → Seguridad: reglas de contraseña y de sesiones para toda la plataforma */
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { api } from '../../api/client';
@@ -9,6 +9,7 @@ import { SwitchRow } from '../../ui/forms';
 import { PasswordRules, type PasswordPolicy } from '../../ui/PasswordRules';
 import { palette, space } from '../../theme/tokens';
 import { t } from '../../i18n';
+import { PlatformSessionsCard } from '../security/SessionPolicy';
 
 const pt = (k: string, o?: Record<string, unknown>) => t(`platform.${k}`, o);
 
@@ -52,6 +53,7 @@ export function SecurityTab() {
         <Field label={pt('sec_sample')} value={sample} onChangeText={setSample} autoComplete="off" />
         <PasswordRules password={sample} policy={{ ...p, min_length: lenErr ? p.min_length : n }} />
       </Card>
+      <PlatformSessionsCard />
     </View>
   );
 }

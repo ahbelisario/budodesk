@@ -14,6 +14,9 @@
  *   POST   /rank-templates/:key/restore  volver una precargada a su versión original
  *   GET    /security/password-policy  reglas de contraseña de toda la plataforma
  *   PUT    /security/password-policy
+ *   GET    /security/session-policy   duración e inactividad de sesiones
+ *   PUT    /security/session-policy
+ *   POST   /security/revoke-sessions  cierra todas las sesiones (menos la tuya)
  *   GET    /monitoring            ajustes, estado y alertas (?status=open|resolved|all)
  *   PUT    /monitoring/settings   correos de alerta, push, latido, umbral de disco
  *   POST   /monitoring/test       manda una alerta de prueba
@@ -160,6 +163,33 @@ router.put('/security/password-policy', validate({
   const p = await pwPolicy.setPolicy(req.valid.body, req.auth.userId);
   await audit(require('../../db/pool').pool, { userId: req.auth.userId, action: 'update', entity: 'password_policy', ip: req.ip, before, after: p });
   res.json({ status: 'success', data: p });
+});
+
+// ===========================================================================
+// Seguridad: sesiones (duración máxima e inactividad por tipo de cuenta)
+// ===========================================================================
+const sessionPolicy = require('../../services/sessionPolicy');
+const mins = z.coerce.number().int().positive().max(366 * 24 * 60);
+const pair = z.object({ max_min: mins, idle_min: mins });
+router.get('/security/session-policy', async (_req, res) => {
+  const [[act]] = await require('../../db/pool').pool.query(
+    'SELECT COUNT(*) AS n FROM auth_sessions WHERE revoked_at IS NULL AND expires_at > NOW()');
+  res.json({ status: 'success', data: { policy: await sessionPolicy.getPlatform(), bounds: sessionPolicy.BOUNDS, defaults: sessionPolicy.DEFAULT, active_sessions: Number(act.n) } });
+});
+router.put('/security/session-policy', validate({
+  body: z.object({ student: pair, staff: pair, superadmin: pair, web_min: mins }),
+}), async (req, res) => {
+  const before = await sessionPolicy.getPlatform();
+  const p = await sessionPolicy.setPlatform(req.valid.body, req.auth.userId);
+  await audit(require('../../db/pool').pool, { userId: req.auth.userId, action: 'update', entity: 'session_policy', ip: req.ip, before, after: p });
+  res.json({ status: 'success', data: p });
+});
+// Emergencia: cierra todas las sesiones de la plataforma menos la tuya
+router.post('/security/revoke-sessions', async (req, res) => {
+  const [r] = await require('../../db/pool').pool.query(
+    'UPDATE auth_sessions SET revoked_at = NOW() WHERE revoked_at IS NULL AND id <> :sid', { sid: req.auth.sessionId });
+  await audit(require('../../db/pool').pool, { userId: req.auth.userId, action: 'revoke_all', entity: 'auth_sessions', ip: req.ip, after: { closed: r.affectedRows } });
+  res.json({ status: 'success', data: { closed: r.affectedRows } });
 });
 
 // ===========================================================================

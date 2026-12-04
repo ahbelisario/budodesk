@@ -9,6 +9,17 @@ import { ThemeProvider } from '@/theme/ThemeProvider';
 import { palette, space } from '@/theme/tokens';
 import { t } from '@/i18n';
 import { errorMessage } from '@/utils/errors';
+import { Checkbox } from '@/ui/LegalText';
+import { isStandalone } from '@/push/webPush';
+
+// "Mantener la sesión iniciada": solo en el navegador (en la app y en la app instalada siempre se mantiene).
+// Se recuerda la última elección de este navegador, así la computadora de recepción se queda sin marcar.
+const REMEMBER_KEY = 'budodesk.remember';
+const showRemember = () => Platform.OS === 'web' && !isStandalone();
+function initialRemember() {
+  if (!showRemember()) return true;
+  try { return window.localStorage.getItem(REMEMBER_KEY) !== '0'; } catch { return true; }
+}
 
 export default function Login() {
   const { status, login } = useSession();
@@ -17,6 +28,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [remember, setRemember] = useState(initialRemember);
   const passwordRef = useRef<TextInput>(null);
 
   if (status === 'ready') return <Redirect href="/home" />;
@@ -25,10 +37,11 @@ export default function Login() {
   async function submit() {
     if (!identifier.trim() || !password) return;
     setBusy(true); setError(null);
+    if (showRemember()) { try { window.localStorage.setItem(REMEMBER_KEY, remember ? '1' : '0'); } catch { /* sin almacenamiento */ } }
     try {
       // dojo_slug solo si la persona pertenece a ese dojo; si no, el servidor decide
-      await login(identifier.trim(), password, slug).catch(async (e) => {
-        if (e?.code === 'NOT_A_MEMBER' && slug) return login(identifier.trim(), password, null);
+      await login(identifier.trim(), password, slug, remember).catch(async (e) => {
+        if (e?.code === 'NOT_A_MEMBER' && slug) return login(identifier.trim(), password, null, remember);
         throw e;
       });
     } catch (e) {
@@ -56,9 +69,12 @@ export default function Login() {
             ref={passwordRef} label={t('auth.password')} value={password} onChangeText={setPassword}
             secureToggle autoComplete="current-password" textContentType="password" returnKeyType="go" onSubmitEditing={submit}
           />
-          <Link href="/forgot-password" style={{ alignSelf: 'flex-end' }}>
-            <Text variant="smallStrong" style={{ textDecorationLine: 'underline' }}>{t('auth.forgot')}</Text>
-          </Link>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: showRemember() ? 'space-between' : 'flex-end', gap: space.sm, flexWrap: 'wrap' }}>
+            {showRemember() ? <Checkbox label={t('security.remember')} value={remember} onChange={setRemember} /> : null}
+            <Link href="/forgot-password">
+              <Text variant="smallStrong" style={{ textDecorationLine: 'underline' }}>{t('auth.forgot')}</Text>
+            </Link>
+          </View>
         </View>
         <Button label={t('auth.signIn')} onPress={submit} loading={busy} disabled={!identifier.trim() || !password} fullWidth />
         {/* Alumnos nuevos: registro con el código del dojo */}

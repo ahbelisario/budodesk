@@ -11,6 +11,7 @@ import { signupEs } from './signup';
 import { legalEs } from './legal';
 import { registerEs } from './register';
 import { supportEs } from './support';
+import { securityEs } from './security';
 import { planEs } from './plan';
 export const es = {
   common: {
@@ -205,6 +206,7 @@ export const es = {
   legal: legalEs,
   register: registerEs,
   support: supportEs,
+  security: securityEs,
   plan: planEs,
   ranks: ranksEs,
   billing: billingEs,

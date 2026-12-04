@@ -44,7 +44,7 @@ export const dojoEs = {
 
   // Ajustes
   settings: 'Ajustes del dojo',
-  tab_general: 'General', tab_look: 'Apariencia', tab_classes: 'Clases y alta', tab_payments: 'Cobro', tab_legal: 'Legal', tab_activity: 'Actividad',
+  tab_general: 'General', tab_look: 'Apariencia', tab_classes: 'Clases y alta', tab_payments: 'Cobro', tab_legal: 'Legal', tab_security: 'Seguridad', tab_activity: 'Actividad',
   s_features: 'Funciones del dojo',
   f_featureRanks: 'Grados y exámenes',
   f_featureRanksHint: 'Apágalo si tu escuela no maneja grados (gimnasio, yoga…). Se ocultan los menús de grados y exámenes, la pestaña de grados de los miembros y el progreso del alumno. No se borra nada: al encenderlo, todo sigue ahí.',
@@ -162,7 +162,7 @@ export const dojoEn: Shape<typeof dojoEs> = {
   hoursAgo: { one: '1 hour ago', other: '%{count} hours ago' },
 
   settings: 'Dojo settings',
-  tab_general: 'General', tab_look: 'Appearance', tab_classes: 'Classes & signup', tab_payments: 'Payments', tab_legal: 'Legal', tab_activity: 'Activity',
+  tab_general: 'General', tab_look: 'Appearance', tab_classes: 'Classes & signup', tab_payments: 'Payments', tab_legal: 'Legal', tab_security: 'Security', tab_activity: 'Activity',
   s_features: 'Dojo features',
   f_featureRanks: 'Ranks and exams',
   f_featureRanksHint: "Turn it off if your school doesn't use ranks (gym, yoga…). Rank and exam menus, the members' ranks tab and student progress are hidden. Nothing is deleted: turn it back on and everything is still there.",

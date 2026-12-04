@@ -267,6 +267,52 @@ dojo.get('/subscription', async (req, res) => {
 dojo.get('/locations', async (req, res) => {
   res.json({ status: 'success', data: await req.tdb.query('SELECT id, name, address, active FROM dojo_locations WHERE dojo_id = :dojoId ORDER BY active DESC, name') });
 });
+// ---------------------------------------------------------------------------
+// Seguridad: el dojo puede acortar las sesiones de la plataforma (nunca alargarlas)
+// ---------------------------------------------------------------------------
+const sessionPolicy = require('../../services/sessionPolicy');
+const optMins = z.coerce.number().int().positive().max(366 * 24 * 60).nullable();
+const optPair = z.object({ max_min: optMins, idle_min: optMins });
+
+async function securityView(req) {
+  const platform = await sessionPolicy.getPlatform();
+  const own = await sessionPolicy.getDojo(req.auth.dojoId, req.tdb.executor);
+  const eff = sessionPolicy.combine(platform, own);
+  const act = await req.tdb.one(
+    `SELECT COUNT(*) AS n FROM auth_sessions s JOIN users u ON u.id = s.user_id
+      WHERE s.dojo_id = :dojoId AND s.revoked_at IS NULL AND s.expires_at > NOW() AND u.is_superadmin = 0`);
+  return {
+    platform: { student: platform.student, staff: platform.staff, web_min: platform.web_min },
+    dojo: own,
+    effective: { student: eff.student, staff: eff.staff, web_min: eff.web_min },
+    bounds: { student: sessionPolicy.BOUNDS.student, staff: sessionPolicy.BOUNDS.staff, web_min: sessionPolicy.BOUNDS.web_min },
+    active_sessions: Number(act.n),
+  };
+}
+
+dojo.get('/security', requireRole('admin'), async (req, res) => {
+  res.json({ status: 'success', data: await securityView(req) });
+});
+
+dojo.put('/security', requireRole('admin'), validate({
+  body: z.object({ student: optPair, staff: optPair, web_min: optMins }),
+}), async (req, res) => {
+  const before = await sessionPolicy.getDojo(req.auth.dojoId, req.tdb.executor);
+  const after = await sessionPolicy.setDojo(req.auth.dojoId, req.valid.body);
+  await auditReq(req, req.tdb.executor, { action: 'update', entity: 'session_policy', entityId: req.auth.dojoId, before, after });
+  res.json({ status: 'success', data: await securityView(req) });
+});
+
+// Cierra las sesiones abiertas en este dojo (menos la tuya). El superadmin no se ve afectado.
+dojo.post('/security/revoke-sessions', requireRole('admin'), async (req, res) => {
+  const r = await req.tdb.query(
+    `UPDATE auth_sessions s JOIN users u ON u.id = s.user_id SET s.revoked_at = NOW()
+      WHERE s.dojo_id = :dojoId AND s.revoked_at IS NULL AND s.id <> :sid AND u.is_superadmin = 0`,
+    { sid: req.auth.sessionId });
+  await auditReq(req, req.tdb.executor, { action: 'revoke_all', entity: 'auth_sessions', entityId: req.auth.dojoId, after: { closed: r.affectedRows } });
+  res.json({ status: 'success', data: { closed: r.affectedRows } });
+});
+
 dojo.post('/locations', requireRole('admin'), validate({ body: z.object({ name: z.string().trim().min(1).max(120), address: optStr(255) }) }), async (req, res) => {
   await assertLocations(req.auth.dojoId);
   const r = await req.tdb.query('INSERT INTO dojo_locations (dojo_id, name, address) VALUES (:dojoId, :name, :address)',

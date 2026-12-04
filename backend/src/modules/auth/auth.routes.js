@@ -29,6 +29,7 @@ const loginSchema = z.object({
   identifier: z.string().trim().min(1).max(150),   // email o usuario
   password: z.string().min(1).max(200),
   dojo_slug: z.string().trim().max(60).optional(), // p.ej. desde el subdominio
+  remember: z.boolean().optional(),                // web: "Mantener la sesión iniciada" (por omisión sí)
 });
 
 const refreshSchema = z.object({ refresh_token: z.string().min(20).max(200) });
@@ -37,8 +38,8 @@ const switchSchema = z.object({ dojo_id: z.coerce.number().int().positive() });
 const ctx = (req) => ({ ip: req.ip, userAgent: req.get('user-agent') });
 
 router.post('/login', loginLimiter, validate({ body: loginSchema }), async (req, res) => {
-  const { identifier, password, dojo_slug: dojoSlug } = req.valid.body;
-  const data = await service.login({ identifier, password, dojoSlug, ...ctx(req) });
+  const { identifier, password, dojo_slug: dojoSlug, remember } = req.valid.body;
+  const data = await service.login({ identifier, password, dojoSlug, remember: remember !== false, ...ctx(req) });
   res.json({ status: 'success', data });
 });
 

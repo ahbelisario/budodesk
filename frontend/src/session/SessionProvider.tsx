@@ -27,7 +27,7 @@ type Session = {
   minors: Minor[];
   hasRole: (...r: Role[]) => boolean;
   isStaff: boolean;
-  login: (identifier: string, password: string, dojoSlug?: string | null) => Promise<AuthPayload>;
+  login: (identifier: string, password: string, dojoSlug?: string | null, remember?: boolean) => Promise<AuthPayload>;
   logout: () => Promise<void>;
   switchDojo: (dojoId: number) => Promise<void>;
   setActingUser: (userId: number) => void;
@@ -83,8 +83,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     }
   }, [status, user, dojo]);
 
-  const login = useCallback(async (identifier: string, password: string, dojoSlug?: string | null) => {
-    const data = await api.public.post<AuthPayload>('/auth/login', { identifier, password, dojo_slug: dojoSlug || undefined });
+  const login = useCallback(async (identifier: string, password: string, dojoSlug?: string | null, remember = true) => {
+    const data = await api.public.post<AuthPayload>('/auth/login', { identifier, password, dojo_slug: dojoSlug || undefined, remember });
     await applyAuth(data);
     syncPushOnLogin(); // si este navegador ya tenía avisos activos, ahora le llegan a quien entró
     return data;

@@ -331,7 +331,18 @@ Toca a cada candidato para guardar su resultado y, si quieres, una calificación
 - Clases y alta: días para reservar con anticipación, horas para cancelar sin penalización, si se pide membresía vigente para reservar, registro de alumnos nuevos desde la app (cerrado, con aprobación o abierto) y sedes.
 - Cobro: pagos en línea (PayPal y Mercado Pago).
 - Legal: aviso de privacidad y términos del dojo.
-- Actividad: la bitácora de cambios importantes (quién hizo qué y cuándo), incluido el uso de "Ver como".`,
+- Seguridad: cuánto duran las sesiones abiertas de tu gente y un botón para cerrarlas todas (ver abajo).
+- Actividad: la bitácora de cambios importantes (quién hizo qué y cuándo), incluido el uso de "Ver como".
+
+# Seguridad: duración de las sesiones
+Una sesión abierta se cierra sola y pide de nuevo correo y contraseña cuando:
+- llega a su duración máxima (aunque se use a diario), o
+- no se usa durante el tiempo de inactividad.
+Hay valores para alumnos y para instructores, staff y administración. BudoDesk fija los máximos; tu dojo puede hacerlos más cortos, no más largos. Deja un campo vacío para usar el de BudoDesk. Debajo de cada grupo ves lo que se aplica.
+
+"Web sin Mantener la sesión iniciada" es para computadoras compartidas, como la de recepción: al entrar desde el navegador, desmarca "Mantener la sesión iniciada" y esa sesión dura como máximo ese tiempo. El navegador recuerda la elección.
+
+"Cerrar todas las sesiones" saca a todos los de tu dojo menos a ti (por ejemplo, si se perdió un teléfono). No se pierde ningún dato; solo tienen que volver a entrar.`,
   },
   {
     slug: 'privacidad',
@@ -475,6 +486,7 @@ ES / EN arriba en la pantalla de inicio de sesión, o en Perfil → Cuenta.
 
 # Sesiones abiertas
 En Perfil → Cuenta ves en qué dispositivos tienes la sesión abierta y puedes cerrarlas.
+Por seguridad, la sesión se cierra sola después de un tiempo y te pide entrar de nuevo. En una computadora compartida, desmarca "Mantener la sesión iniciada" al entrar.
 
 # Varios dojos
 Si perteneces a más de un dojo, toca "Cambiar de dojo" arriba del menú. Solo ves los dojos a los que perteneces. Para unirte a otro, Perfil → Cuenta.`,

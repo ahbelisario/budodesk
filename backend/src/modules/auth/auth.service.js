@@ -5,6 +5,7 @@ const { pool, withTransaction, one } = require('../../db/pool');
 const { signAccessToken, randomToken, sha256 } = require('../../utils/tokens');
 const { AppError, unauthorized, forbidden } = require('../../utils/errors');
 const { expandRoles } = require('../../middleware/auth');
+const sessionPolicy = require('../../services/sessionPolicy');
 
 const BCRYPT_ROUNDS = 12;
 // Hash fijo para comparar cuando el usuario no existe: el tiempo de respuesta
@@ -87,15 +88,23 @@ function pickDojo(dojos, { dojoSlug, lastDojoId }) {
   return dojos.find((x) => x.id === lastDojoId) ?? null;
 }
 
-async function createSession(executor, { userId, dojoId, familyId, ip, userAgent }) {
+/**
+ * Emite una sesión nueva. Su vencimiento sale de la política de sesiones (plataforma + dojo):
+ * el menor entre "ahora + inactividad" y "inicio de sesión + duración máxima".
+ * Devuelve null si la duración máxima ya se cumplió (hay que volver a iniciar sesión).
+ */
+async function createSession(executor, { userId, dojoId, roles, isSuperadmin, familyId, startedAt, remember = true, ip, userAgent }) {
+  const started = startedAt ? new Date(startedAt) : new Date();
+  const exp = await sessionPolicy.expiryFor({ executor, dojoId, isSuperadmin, roles, startedAt: started, remember });
+  if (!exp) return null;
   const refreshToken = randomToken(32);
-  const expiresAt = new Date(Date.now() + env.REFRESH_TOKEN_TTL_DAYS * 86400 * 1000);
+  const expiresAt = exp.expiresAt;
   const [res] = await executor.query(
-    `INSERT INTO auth_sessions (user_id, dojo_id, refresh_token_hash, family_id, user_agent, ip_address, expires_at)
-     VALUES (:userId, :dojoId, :hash, :familyId, :ua, :ip, :expiresAt)`,
+    `INSERT INTO auth_sessions (user_id, dojo_id, refresh_token_hash, family_id, started_at, remember, user_agent, ip_address, expires_at)
+     VALUES (:userId, :dojoId, :hash, :familyId, :started, :remember, :ua, :ip, :expiresAt)`,
     {
       userId, dojoId: dojoId ?? null, hash: sha256(refreshToken),
-      familyId: familyId ?? crypto.randomUUID(),
+      familyId: familyId ?? crypto.randomUUID(), started, remember: remember ? 1 : 0,
       ua: userAgent?.slice(0, 255) ?? null, ip: ip ?? null, expiresAt,
     });
   const access = signAccessToken({ userId, sessionId: res.insertId, dojoId });
@@ -137,7 +146,7 @@ async function logLogin({ userId, dojoId, identifier, success, ip, userAgent }) 
 // Casos de uso
 // ---------------------------------------------------------------------------
 
-async function login({ identifier, password, dojoSlug, ip, userAgent }) {
+async function login({ identifier, password, dojoSlug, remember = true, ip, userAgent }) {
   const ident = identifier.trim().toLowerCase();
   const user = await one(pool,
     `SELECT id, password_hash, status, deleted_at, failed_login_count, email_verified_at,
@@ -189,8 +198,11 @@ async function login({ identifier, password, dojoSlug, ip, userAgent }) {
       `UPDATE users SET failed_login_count = 0, locked_until = NULL, last_login_at = NOW() WHERE id = :id`,
       { id: user.id });
     if (dojo && !dojo.support) await rememberDojo(conn, user.id, dojo.id);
-    return createSession(conn, { userId: user.id, dojoId: dojo?.id, ip, userAgent });
+    return createSession(conn, {
+      userId: user.id, dojoId: dojo?.id, roles: dojo?.roles, isSuperadmin: !!summary.is_superadmin, remember, ip, userAgent,
+    });
   });
+  if (!tokens) throw unauthorized('No se pudo iniciar sesión', 'SESSION_EXPIRED'); // solo con una política inválida
 
   await logLogin({ userId: user.id, dojoId: dojo?.id, identifier: ident, success: true, ip, userAgent });
   return buildAuthResponse(tokens, summary, dojos, dojo);
@@ -206,7 +218,7 @@ async function refresh({ refreshToken, ip, userAgent }) {
 
   const outcome = await withTransaction(async (conn) => {
     const s = await one(conn,
-      `SELECT s.id, s.user_id, s.dojo_id, s.family_id, s.revoked_at, (s.expires_at < NOW()) AS expired,
+      `SELECT s.id, s.user_id, s.dojo_id, s.family_id, s.started_at, s.created_at, s.remember, s.revoked_at, (s.expires_at < NOW()) AS expired,
               u.status, u.deleted_at, u.is_superadmin
          FROM auth_sessions s JOIN users u ON u.id = s.user_id
         WHERE s.refresh_token_hash = :hash
@@ -233,8 +245,11 @@ async function refresh({ refreshToken, ip, userAgent }) {
     if (!dojo && s.is_superadmin) dojo = await supportDojo(conn, s.dojo_id);
 
     const tokens = await createSession(conn, {
-      userId: s.user_id, dojoId: dojo?.id, familyId: s.family_id, ip, userAgent,
+      userId: s.user_id, dojoId: dojo?.id, roles: dojo?.roles, isSuperadmin: !!s.is_superadmin,
+      familyId: s.family_id, startedAt: s.started_at || s.created_at, remember: !!s.remember, ip, userAgent,
     });
+    // Se cumplió la duración máxima: la sesión ya quedó revocada arriba
+    if (!tokens) return { error: unauthorized('Tu sesión llegó a su duración máxima. Inicia sesión de nuevo.', 'SESSION_EXPIRED') };
     const summary = await getUserSummary(conn, s.user_id);
     return { result: buildAuthResponse(tokens, summary, dojos, dojo) };
   });
@@ -251,8 +266,13 @@ async function switchDojo({ userId, sessionId, dojoId, isSuperadmin = false }) {
   if (!dojo && isSuperadmin) dojo = await supportDojo(pool, dojoId);
   if (!dojo) throw forbidden('No perteneces a ese dojo', 'NOT_A_MEMBER');
 
-  await pool.query(`UPDATE auth_sessions SET dojo_id = :dojoId WHERE id = :sid AND user_id = :uid`,
-    { dojoId, sid: sessionId, uid: userId });
+  // Si el otro dojo tiene sesiones más cortas, la sesión se acorta (nunca se alarga)
+  const cur = await one(pool, 'SELECT started_at, created_at, remember FROM auth_sessions WHERE id = :sid AND user_id = :uid', { sid: sessionId, uid: userId });
+  const exp = cur && await sessionPolicy.expiryFor({
+    dojoId, isSuperadmin, roles: dojo.roles, startedAt: cur.started_at || cur.created_at, remember: !!cur.remember });
+  await pool.query(
+    `UPDATE auth_sessions SET dojo_id = :dojoId, expires_at = LEAST(expires_at, :exp) WHERE id = :sid AND user_id = :uid`,
+    { dojoId, sid: sessionId, uid: userId, exp: exp ? exp.expiresAt : new Date() });
   if (!dojo.support) await rememberDojo(pool, userId, dojoId);
 
   const access = signAccessToken({ userId, sessionId, dojoId });
