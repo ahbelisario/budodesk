@@ -7,6 +7,10 @@ Formato: `MAYOR.MENOR.PARCHE`.
 
 Cada versión se crea con `./release.sh` y queda marcada en git como `vX.Y.Z`.
 
+## [1.1.5] - 2026-12-25
+
+- Días sin clases: feriados, vacaciones y cierres del dojo
+
 ## [1.1.4] - 2026-12-04
 
 - Respaldos: la lista muestra solo los disponibles
