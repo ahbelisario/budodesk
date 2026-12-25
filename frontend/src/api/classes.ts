@@ -1,8 +1,10 @@
 /** Clases: horario (series), sesiones, reservas, pase de lista y código de llegada */
 import { api } from './client';
-import type { Session, SessionsMeta } from './home';
+import type { Closure, Session, SessionsMeta } from './home';
 
-export type { Session, SessionsMeta };
+export type { Closure, Session, SessionsMeta };
+export type ClosureInput = { name: string; starts_on: string; ends_on?: string; location_id?: number | null };
+export type HolidaySuggestion = { date: string; name: string; kind: 'official' | 'common'; added: boolean; past: boolean };
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
 export const WEEKDAYS: Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
@@ -40,6 +42,16 @@ export type ListedSession = Omit<Session, 'my_booking' | 'my_waitlist_position' 
 export type ListMeta = { page: number; page_size: number; total: number; total_pages: number; today: string };
 
 export const classesApi = {
+  // Días sin clases (feriados, vacaciones, cierres)
+  closures: () => api.get<Closure[]>('/classes/closures'),
+  closurePreview: (b: ClosureInput) => api.post<{ sessions: number; bookings: number }>('/classes/closures/preview', b),
+  createClosure: (b: ClosureInput) => api.post<Closure & { notified_users: number }>('/classes/closures', b),
+  createClosures: (items: { name: string; date: string }[]) =>
+    api.post<{ closures: Closure[]; notified_users: number }>('/classes/closures/bulk', { items }),
+  deleteClosure: (id: number) => api.del<{ restored: number }>(`/classes/closures/${id}`),
+  holidaySuggestions: (year: number) => api.getPage<HolidaySuggestion[]>('/classes/closures/suggestions', { year })
+    .then((r) => ({ data: r.data, meta: r.meta as { year: number; country: string } })),
+
   setTaughtBy: (sessionId: number, userId: number | null) => api.put<SessionDetail>(`/classes/sessions/${sessionId}/taught-by`, { user_id: userId }),
   /** Listado para el personal, sin límite de fechas (sirve para encontrar una clase movida) */
   sessionsList: (q: { view: ListView; q?: string; discipline_id?: number; include_cancelled?: boolean; page?: number; page_size?: number }) =>

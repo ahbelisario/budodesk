@@ -1,7 +1,7 @@
 /** Piezas compartidas de clases */
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import type { Session } from '../../api/classes';
+import type { Closure, Session } from '../../api/classes';
 import { Badge, Text, type Tone } from '../../ui/primitives';
 import { palette, radius, space } from '../../theme/tokens';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -54,7 +54,26 @@ export function SessionBlock({ s, staff, onPress }: { s: Session; staff: boolean
       {s.instructor_name ? <Text variant="caption" color={palette.ink2} numberOfLines={1}>{s.instructor_name}</Text> : null}
       {st ? <Badge label={st.label} tone={st.tone} /> : mine ? <Badge label={mine.label} tone={mine.tone} />
         : <Text variant="caption" color={full ? palette.danger : palette.ink2}>{full ? ct('full') : spotsLabel(s)}</Text>}
+      {s.status === 'cancelled' && s.cancel_reason ? <Text variant="caption" color={palette.ink2} numberOfLines={2}>{s.cancel_reason}</Text> : null}
     </Pressable>
+  );
+}
+
+/** Días sin clases que tocan una fecha */
+export const closuresOn = (list: Closure[] | undefined, ymd: string) =>
+  (list ?? []).filter((c) => c.starts_on <= ymd && c.ends_on >= ymd);
+
+/** Franja de "Navidad · sin clases" en el calendario */
+export function ClosureTag({ c, compact }: { c: Closure; compact?: boolean }) {
+  const label = compact ? c.name : ct('closureDay', { name: c.name });
+  return (
+    <View accessibilityRole="text" accessibilityLabel={ct('closureDay', { name: c.name })}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: compact ? 4 : 8,
+        borderRadius: radius.md, backgroundColor: palette.paper, borderWidth: 1, borderColor: palette.line }}>
+      <Text variant={compact ? 'caption' : 'smallStrong'} numberOfLines={2} style={{ flex: 1 }}>
+        {label}{c.location_name ? ` · ${c.location_name}` : ''}
+      </Text>
+    </View>
   );
 }
 

@@ -22,7 +22,7 @@ import { useLanguage } from '../../i18n';
 import { dayLong, dayShort, hm, weekdayShort } from '../../utils/format';
 import { ViewAs } from '../StudentHome';
 import { useClassOptions, SessionDialog } from './ClassForms';
-import { SessionBlock, ageLabel, ct, myBookingBadge, spotsLabel, statusBadge } from './bits';
+import { ClosureTag, SessionBlock, ageLabel, closuresOn, ct, myBookingBadge, spotsLabel, statusBadge } from './bits';
 import { HelpTitle } from '../../screens/help/Help';
 
 type Msg = { tone: 'success' | 'danger' | 'info'; text: string } | null;
@@ -88,6 +88,7 @@ function SessionRow({ s, staff, onPress, action }: { s: Session; staff: boolean;
           <Text variant="small" color={palette.ink2} numberOfLines={2}>
             {[s.discipline, s.instructor_name, s.location, ages].filter(Boolean).join(' · ')}
           </Text>
+          {s.status === 'cancelled' && s.cancel_reason ? <Text variant="small" color={palette.ink2}>{s.cancel_reason}</Text> : null}
           {s.status === 'scheduled' ? (
             <Text variant="caption" color={full ? palette.danger : palette.ink2}>
               {s.capacity == null ? spotsLabel(s) : full ? `${ct('full')}${s.waitlist_count ? ` · ${ct('waitlist', { count: s.waitlist_count })}` : ''}` : staff ? spotsLabel(s) : ct('spotsLeft', { count: s.spots_left ?? 0 })}
@@ -150,6 +151,7 @@ export function Schedule() {
     return m;
   }, [data.data, days]);
   const total = data.data?.data.length ?? 0;
+  const closures = data.data?.meta.closures;
   const today = todayYmd();
   const open = (s: Session) => router.push(`/classes/${s.id}` as never);
 
@@ -208,7 +210,8 @@ export function Schedule() {
                   <Text variant="caption" color={isToday ? '#FFFFFF' : palette.ink2}>{weekdayShort(d)}</Text>
                   <Text variant="heading" color={isToday ? '#FFFFFF' : palette.ink}>{parseYmd(d).getDate()}</Text>
                 </View>
-                {byDay[d].length === 0 ? <Text variant="caption" color={palette.ink3} style={{ textAlign: 'center', paddingVertical: space.sm }}>—</Text>
+                {closuresOn(closures, d).map((c) => <ClosureTag key={c.id} c={c} compact />)}
+                {byDay[d].length === 0 ? (closuresOn(closures, d).length ? null : <Text variant="caption" color={palette.ink3} style={{ textAlign: 'center', paddingVertical: space.sm }}>—</Text>)
                   : byDay[d].map((s) => <SessionBlock key={s.id} s={s} staff={staffView} onPress={() => open(s)} />)}
               </View>
             );
@@ -232,6 +235,7 @@ export function Schedule() {
             })}
           </View>
           <Text variant="bodyStrong">{dayLong(day)}</Text>
+          {closuresOn(closures, day).map((c) => <ClosureTag key={c.id} c={c} />)}
           {byDay[day]?.length ? byDay[day].map((s) => (
             <SessionRow key={s.id} s={s} staff={staffView} onPress={() => open(s)}
               action={staffView || s.status !== 'scheduled' || s.is_past || s.my_booking === 'attended' ? undefined

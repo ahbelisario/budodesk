@@ -244,7 +244,15 @@ router.get('/sessions', validate({
         fits: !why, misfit_reason: why,
       };
     }),
-    meta: { from, to, timezone: dojo.timezone, cancel_hours: dojo.booking_cancel_hours, booking_window_days: dojo.booking_window_days },
+    meta: {
+      from, to, timezone: dojo.timezone, cancel_hours: dojo.booking_cancel_hours, booking_window_days: dojo.booking_window_days,
+      // días sin clases del rango, para marcarlos en el calendario
+      closures: await req.tdb.query(
+        `SELECT c.id, c.name, DATE_FORMAT(c.starts_on, '%Y-%m-%d') AS starts_on, DATE_FORMAT(c.ends_on, '%Y-%m-%d') AS ends_on,
+                c.location_id, l.name AS location_name
+           FROM dojo_closures c LEFT JOIN dojo_locations l ON l.dojo_id = c.dojo_id AND l.id = c.location_id
+          WHERE c.dojo_id = :dojoId AND c.starts_on <= :to AND c.ends_on >= :from ORDER BY c.starts_on`, { from, to }),
+    },
   });
 });
 
@@ -386,6 +394,108 @@ router.patch('/sessions/:id', requireRole(...STAFF), validate({
   res.json({ status: 'success', data: await req.tdb.one(`${SESSION_SELECT} WHERE s.dojo_id = :dojoId AND s.id = :id`, { id: sessionId }) });
 });
 
+// ===========================================================================
+// Días sin clases (feriados, vacaciones, cierres) — Ajustes → Clases
+// ===========================================================================
+const closures = require('./closures.service');
+const closureBody = z.object({
+  name: z.string().trim().min(1).max(120),
+  starts_on: date,
+  ends_on: date.optional(),
+  location_id: id.nullable().optional(),
+}).transform((b) => ({ ...b, ends_on: b.ends_on ?? b.starts_on, location_id: b.location_id ?? null }))
+  .refine((b) => b.ends_on >= b.starts_on, { message: 'La fecha final no puede ser antes de la inicial', path: ['ends_on'] })
+  .refine((b) => (new Date(b.ends_on) - new Date(b.starts_on)) / 86400000 <= 92, { message: 'Máximo 3 meses por registro', path: ['ends_on'] });
+
+const CLOSURE_SELECT = `SELECT c.id, c.name, DATE_FORMAT(c.starts_on, '%Y-%m-%d') AS starts_on, DATE_FORMAT(c.ends_on, '%Y-%m-%d') AS ends_on,
+         c.location_id, l.name AS location_name, c.created_at,
+         (SELECT COUNT(*) FROM class_sessions s WHERE s.dojo_id = c.dojo_id AND s.closure_id = c.id) AS sessions_cancelled
+    FROM dojo_closures c LEFT JOIN dojo_locations l ON l.dojo_id = c.dojo_id AND l.id = c.location_id`;
+
+async function assertLocation(t, locationId) {
+  if (!locationId) return;
+  const ok = await t.one('SELECT 1 AS ok FROM dojo_locations WHERE dojo_id = :dojoId AND id = :l', { l: locationId });
+  if (!ok) throw badRequest('Sede no encontrada');
+}
+
+/** Lista: los de los últimos 30 días en adelante (?all=1 para todos) */
+router.get('/closures', validate({ query: z.object({ all: z.stringbool().optional() }) }), async (req, res) => {
+  const dojo = await getDojo(req);
+  const since = req.valid.query.all ? '0000-01-01' : addDays(todayIn(dojo.timezone), -30);
+  res.json({ status: 'success', data: await req.tdb.query(
+    `${CLOSURE_SELECT} WHERE c.dojo_id = :dojoId AND c.ends_on >= :since ORDER BY c.starts_on`, { since }) });
+});
+
+/** Cuántas clases y reservas se cancelarían (antes de guardar) */
+router.post('/closures/preview', requireRole(...MANAGE), validate({ body: closureBody }), async (req, res) => {
+  res.json({ status: 'success', data: await closures.preview(req.tdb, req.valid.body) });
+});
+
+/** Festivos sugeridos según el país del dojo: official (por ley) y common (costumbre) */
+router.get('/closures/suggestions', requireRole(...MANAGE), validate({
+  query: z.object({ year: z.coerce.number().int().min(2000).max(2100).optional() }),
+}), async (req, res) => {
+  const dojo = await getDojo(req);
+  const today = todayIn(dojo.timezone);
+  const year = req.valid.query.year ?? Number(today.slice(0, 4));
+  const existing = await req.tdb.query(
+    `SELECT DATE_FORMAT(starts_on, '%Y-%m-%d') AS s, DATE_FORMAT(ends_on, '%Y-%m-%d') AS e FROM dojo_closures
+      WHERE dojo_id = :dojoId AND location_id IS NULL AND starts_on <= :to AND ends_on >= :from`,
+    { from: `${year}-01-01`, to: `${year}-12-31` });
+  const { country_code: country } = await req.tdb.one('SELECT country_code FROM dojos WHERE id = :dojoId');
+  const data = closures.suggestions(country, year).map((x) => ({
+    ...x, added: existing.some((c) => c.s <= x.date && c.e >= x.date), past: x.date < today,
+  }));
+  res.json({ status: 'success', data, meta: { year, country } });
+});
+
+async function createClosures(req, items) {
+  const created = [];
+  const notify = [];
+  await req.tdb.transaction(async (t) => {
+    for (const b of items) {
+      await assertLocation(t, b.location_id);
+      const r = await t.query(
+        `INSERT INTO dojo_closures (dojo_id, name, starts_on, ends_on, location_id, created_by)
+         VALUES (:dojoId, :name, :s, :e, :loc, :by)`,
+        { name: b.name, s: b.starts_on, e: b.ends_on, loc: b.location_id, by: req.auth.userId });
+      const c = { id: r.insertId, ...b };
+      const res = await closures.apply(t, c);
+      for (const [sessionId, userIds] of res.affected) notify.push({ sessionId, userIds });
+      await auditReq(req, t.executor, { action: 'create', entity: 'dojo_closure', entityId: c.id, after: { ...b, sessions_cancelled: res.sessions } });
+      created.push(c.id);
+    }
+  });
+  for (const n of notify) req.app.emit('class_cancelled', { dojoId: req.auth.dojoId, ...n });
+  const rows = await req.tdb.query(`${CLOSURE_SELECT} WHERE c.dojo_id = :dojoId AND c.id IN (:ids) ORDER BY c.starts_on`, { ids: created });
+  return { closures: rows, notified_users: new Set(notify.flatMap((n) => n.userIds)).size };
+}
+
+router.post('/closures', requireRole(...MANAGE), validate({ body: closureBody }), async (req, res) => {
+  const r = await createClosures(req, [req.valid.body]);
+  res.status(201).json({ status: 'success', data: { ...r.closures[0], notified_users: r.notified_users } });
+});
+
+/** Agregar varios festivos sugeridos de una vez (todas las sedes) */
+router.post('/closures/bulk', requireRole(...MANAGE), validate({
+  body: z.object({ items: z.array(z.object({ name: z.string().trim().min(1).max(120), date })).min(1).max(40) }),
+}), async (req, res) => {
+  const r = await createClosures(req, req.valid.body.items.map((x) => ({ name: x.name, starts_on: x.date, ends_on: x.date, location_id: null })));
+  res.status(201).json({ status: 'success', data: r });
+});
+
+router.delete('/closures/:id', requireRole(...MANAGE), validate({ params: z.object({ id }) }), async (req, res) => {
+  const r = await req.tdb.transaction(async (t) => {
+    const c = await t.one(`SELECT id, name, DATE_FORMAT(starts_on, '%Y-%m-%d') AS starts_on, DATE_FORMAT(ends_on, '%Y-%m-%d') AS ends_on, location_id
+                             FROM dojo_closures WHERE dojo_id = :dojoId AND id = :id FOR UPDATE`, { id: req.valid.params.id });
+    if (!c) throw notFound('Día sin clases no encontrado');
+    const out = await closures.remove(t, c);
+    await auditReq(req, t.executor, { action: 'delete', entity: 'dojo_closure', entityId: c.id, before: c, after: out });
+    return out;
+  });
+  res.json({ status: 'success', data: r });
+});
+
 router.post('/sessions/:id/cancel', requireRole(...MANAGE), validate({
   params: z.object({ id }), body: z.object({ reason: z.string().trim().max(255).optional() }),
 }), async (req, res) => {
@@ -411,7 +521,9 @@ router.post('/sessions/:id/cancel', requireRole(...MANAGE), validate({
 
 router.post('/sessions/:id/restore', requireRole(...MANAGE), validate({ params: z.object({ id }) }), async (req, res) => {
   const r = await req.tdb.query(
-    `UPDATE class_sessions SET status = 'scheduled', cancel_reason = NULL WHERE dojo_id = :dojoId AND id = :id AND status = 'cancelled'`,
+    // reactivada a mano: deja de depender del día sin clases (si se quita, no se toca)
+    `UPDATE class_sessions SET status = 'scheduled', cancel_reason = NULL, closure_id = NULL, is_modified = IF(closure_id IS NULL, is_modified, 1)
+      WHERE dojo_id = :dojoId AND id = :id AND status = 'cancelled'`,
     { id: req.valid.params.id });
   if (r.affectedRows === 0) throw notFound('Clase cancelada no encontrada');
   res.json({ status: 'success' });

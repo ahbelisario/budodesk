@@ -234,10 +234,10 @@ announcements.delete('/:id', requireRole('admin', 'staff'), validate({ params: z
 /** Avisos automáticos por eventos de otros módulos */
 function registerEventHandlers(app) {
   app.on('class_cancelled', ({ dojoId, sessionId, userIds }) => {
-    pool.query('SELECT title, session_date, start_time FROM class_sessions WHERE dojo_id = :d AND id = :s', { d: dojoId, s: sessionId })
+    pool.query("SELECT title, DATE_FORMAT(session_date, '%Y-%m-%d') AS session_date, start_time, cancel_reason FROM class_sessions WHERE dojo_id = :d AND id = :s", { d: dojoId, s: sessionId })
       .then(([[s]]) => s && notify(dojoId, userIds, {
         type: 'class_cancelled', title: 'Clase cancelada', pref: 'notify_class_reminders', channels: ['push'],
-        body: `${s.title} del ${s.session_date} a las ${String(s.start_time).slice(0, 5)} fue cancelada.`,
+        body: `${s.title} del ${s.session_date} a las ${String(s.start_time).slice(0, 5)} fue cancelada${s.cancel_reason ? ` (${s.cancel_reason})` : ''}.`,
         data: { screen: 'schedule', session_id: sessionId },
       }))
       .catch((e) => console.error('[notify] class_cancelled', e.message));
@@ -253,7 +253,7 @@ function registerEventHandlers(app) {
       .catch((e) => console.error('[notify] rank_changed', e.message));
   });
   app.on('waitlist_promoted', ({ dojoId, sessionId, userId }) => {
-    pool.query('SELECT title, session_date, start_time FROM class_sessions WHERE dojo_id = :d AND id = :s', { d: dojoId, s: sessionId })
+    pool.query("SELECT title, DATE_FORMAT(session_date, '%Y-%m-%d') AS session_date, start_time, cancel_reason FROM class_sessions WHERE dojo_id = :d AND id = :s", { d: dojoId, s: sessionId })
       .then(([[s]]) => s && notify(dojoId, [userId], {
         type: 'waitlist_promoted', title: '¡Tienes lugar!', pref: 'notify_class_reminders', channels: ['push'],
         body: `Se liberó un lugar en ${s.title} (${s.session_date} ${String(s.start_time).slice(0, 5)}). Ya estás inscrito.`,

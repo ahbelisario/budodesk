@@ -76,7 +76,11 @@ export type Session = {
   min_age?: number | null; max_age?: number | null; description?: string | null; cancel_reason?: string | null; notes?: string | null;
   fits?: boolean; misfit_reason?: 'age' | 'discipline' | null;
 };
-export type SessionsMeta = { from: string; to: string; timezone: string; cancel_hours: number; booking_window_days: number };
+export type Closure = {
+  id: number; name: string; starts_on: string; ends_on: string; location_id: number | null; location_name: string | null;
+  sessions_cancelled?: number;
+};
+export type SessionsMeta = { from: string; to: string; timezone: string; cancel_hours: number; booking_window_days: number; closures?: Closure[] };
 
 export type MyMembership = {
   id: number; plan_name: string; billing_type: string; status: string;

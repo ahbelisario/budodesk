@@ -27,6 +27,8 @@ async function generateSessions(t, series, from, to) {
         title: series.title, d, st: series.start_time, et: series.end_time, cap: series.capacity });
     created += r.affectedRows;
   }
+  // Las clases nuevas que caen en un día sin clases nacen canceladas con su motivo
+  if (created) await require('./closures.service').applyInRange(t, start, end);
   return created;
 }
 

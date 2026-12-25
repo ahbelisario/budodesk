@@ -26,6 +26,7 @@ import { legalApi, type LegalTemplate, type RenderedTemplate } from '../../api/l
 import { LegalText } from '../../ui/LegalText';
 import { HelpTitle } from '../../screens/help/Help';
 import { DojoSecurityTab } from '../security/SessionPolicy';
+import { ClosuresCard } from '../classes/Closures';
 
 type Msg = { tone: 'success' | 'danger'; text: string } | null;
 type TabKey = 'general' | 'look' | 'classes' | 'payments' | 'legal' | 'security' | 'activity';
@@ -344,6 +345,7 @@ function ClassesTab({ base, onSaved }: { base: DojoSettings; onSaved: (d: DojoSe
           ? <Text variant="small" color={palette.ink2}>{t('legal.sRegCode', { code: base.slug })}</Text> : null}
       </Card>
       <SaveBar busy={busy} msg={msg} onSave={save} />
+      <ClosuresCard />
       {/* Sin grados y exámenes, las disciplinas (para las clases) se administran aquí */}
       {base.feature_ranks === 0 ? <DisciplinesCard /> : null}
       <LocationsCard />

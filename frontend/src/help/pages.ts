@@ -135,6 +135,14 @@ En la ficha → "Dar de baja". La persona deja de aparecer en las listas activas
 # Cancelar una clase
 En el detalle de la clase → "Cancelar clase". Se cancelan las reservas y se avisa a los inscritos. Se puede reactivar después.
 
+# Días sin clases (feriados y vacaciones)
+En Ajustes del dojo → Clases → Días sin clases registras feriados, vacaciones o cierres (un día o un rango, en todas las sedes o en una).
+- Las clases de esos días se marcan "Cancelada" con el motivo (por ejemplo, Navidad) y se avisa a quien había reservado.
+- En el calendario el día aparece marcado como sin clases.
+- Los horarios nuevos tampoco programan clases en esos días.
+- "Festivos sugeridos" te muestra los días de descanso obligatorio y otros comunes del año para agregarlos de un jalón.
+- Si quitas un día, sus clases vuelven a quedar activas (salvo las que cambiaste a mano). Las reservas canceladas no se recuperan.
+
 # Reservas y lista de espera
 Los alumnos reservan desde su app. Si la clase está llena entran a la lista de espera y, si alguien cancela, el primero de la lista pasa a tener lugar y se le avisa.
 Si alguien cancela con menos horas de las que definiste en Ajustes, cuenta como "cancelación tardía".
@@ -328,7 +336,7 @@ Toca a cada candidato para guardar su resultado y, si quieres, una calificación
     summary: 'Qué hay en cada pestaña de Ajustes.',
     body: `- General: nombre, contacto, dirección, región y "Funciones del dojo" (grados y exámenes).
 - Apariencia: logo, color principal, color del menú, fondo y letra, con vista previa y aviso si algo no se lee bien.
-- Clases y alta: días para reservar con anticipación, horas para cancelar sin penalización, si se pide membresía vigente para reservar, registro de alumnos nuevos desde la app (cerrado, con aprobación o abierto) y sedes.
+- Clases y alta: días para reservar con anticipación, horas para cancelar sin penalización, si se pide membresía vigente para reservar, registro de alumnos nuevos desde la app (cerrado, con aprobación o abierto), días sin clases (feriados y vacaciones) y sedes.
 - Cobro: pagos en línea (PayPal y Mercado Pago).
 - Legal: aviso de privacidad y términos del dojo.
 - Seguridad: cuánto duran las sesiones abiertas de tu gente y un botón para cerrarlas todas (ver abajo).
