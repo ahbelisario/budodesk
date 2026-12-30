@@ -6,6 +6,10 @@
 <title>BudoDesk · La app para escuelas de artes marciales, gimnasios y estudios</title>
 <meta name="description" content="BudoDesk organiza tu escuela de artes marciales, gimnasio o estudio de yoga: horario y reservas, pase de lista, alumnos y familias, membresías y cobros, grados y exámenes, avisos y reportes.">
 <link rel="icon" href="/img/favicon.png">
+<link rel="canonical" href="https://budodesk.com/">
+<link rel="alternate" hreflang="es" href="https://budodesk.com/">
+<link rel="alternate" hreflang="en" href="https://budodesk.com/en/">
+<link rel="alternate" hreflang="x-default" href="https://budodesk.com/">
 <meta property="og:title" content="BudoDesk · La app para escuelas de artes marciales, gimnasios y estudios">
 <meta property="og:description" content="Clases, alumnos y cobros de tu escuela en un solo lugar.">
 <meta property="og:image" content="https://budodesk.com/img/emblem.png">
@@ -61,6 +65,7 @@ header .wrap { display: flex; align-items: center; justify-content: space-betwee
 nav { display: flex; align-items: center; gap: 24px; }
 nav a.plain { color: var(--sumi); text-decoration: none; font-weight: 500; }
 nav a.plain:hover { color: var(--obi); }
+nav a.lang { color: var(--sumi-2); font-size: 15px; }
 @media (max-width: 640px) { nav a.plain { display: none; } }
 
 /* Portada: el titular a la izquierda, la semana de clases a la derecha */
@@ -176,7 +181,8 @@ footer a { color: var(--sumi-2); }
     <nav aria-label="Principal">
       <a class="plain" href="#funciones">Funciones</a>
       <a class="plain" href="#planes">Planes</a>
-      <a class="btn btn-ghost btn-small" href="https://login.budodesk.com/login">Entrar</a>
+      <a class="lang" href="/en/" hreflang="en" lang="en">English</a>
+      <a class="btn btn-ghost btn-small" href="https://login.budodesk.com/login?lang=es">Entrar</a>
     </nav>
   </div>
 </header>
@@ -188,8 +194,8 @@ footer a { color: var(--sumi-2); }
         <h1 id="titulo">Tu escuela en orden, para que la clase sea lo importante.</h1>
         <p class="lead">BudoDesk es la app para escuelas de artes marciales, gimnasios, estudios de yoga y cualquier lugar que dé clases. Tus alumnos reservan sus clases y ven su progreso; tú pasas lista, cobras las mensualidades y sabes cómo va tu escuela.</p>
         <div class="ctas">
-          <a class="btn btn-primary" href="https://login.budodesk.com/signup">Registra tu escuela</a>
-          <a class="btn btn-ghost" href="https://login.budodesk.com/login">Ya tengo cuenta</a>
+          <a class="btn btn-primary" href="https://login.budodesk.com/signup?lang=es">Registra tu escuela</a>
+          <a class="btn btn-ghost" href="https://login.budodesk.com/login?lang=es">Ya tengo cuenta</a>
         </div>
         <p class="note">Empiezas con una prueba gratis con todas las funciones.</p>
       </div>
@@ -316,7 +322,7 @@ footer a { color: var(--sumi-2); }
       </div>
       <div class="trial">
         <p><strong>Prueba gratis con todo lo del plan Pro.</strong> Si después cambias a Básico, no se borra nada.</p>
-        <a class="btn btn-primary" href="https://login.budodesk.com/signup">Registra tu escuela</a>
+        <a class="btn btn-primary" href="https://login.budodesk.com/signup?lang=es">Registra tu escuela</a>
       </div>
     </div>
   </section>
@@ -338,7 +344,7 @@ footer a { color: var(--sumi-2); }
         <h2 id="cierre">¿Ya tienes cuenta?</h2>
         <p class="lead" style="margin-top:10px">Entra a tu escuela desde su dirección o desde aquí.</p>
       </div>
-      <a class="btn btn-ghost" href="https://login.budodesk.com/login">Entrar a BudoDesk</a>
+      <a class="btn btn-ghost" href="https://login.budodesk.com/login?lang=es">Entrar a BudoDesk</a>
     </div>
   </section>
 </main>
@@ -347,8 +353,8 @@ footer a { color: var(--sumi-2); }
   <div class="wrap">
     <span>© 2026 BudoDesk</span>
     <nav aria-label="Legal">
-      <a href="https://login.budodesk.com/privacidad?doc=privacy">Aviso de privacidad</a>
-      <a href="https://login.budodesk.com/privacidad?doc=terms">Términos</a>
+      <a href="https://login.budodesk.com/privacidad?doc=privacy&amp;lang=es">Aviso de privacidad</a>
+      <a href="https://login.budodesk.com/privacidad?doc=terms&amp;lang=es">Términos</a>
       <a href="mailto:contacto@budodesk.com">contacto@budodesk.com</a>
     </nav>
   </div>

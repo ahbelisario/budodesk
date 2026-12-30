@@ -38,6 +38,11 @@ export async function setLanguage(lang: Lang, persist = true) {
 }
 
 export async function loadSavedLanguage() {
+  // ?lang=en / ?lang=es en la URL (p. ej. desde budodesk.com/en): cuenta como elección del usuario
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const fromUrl = new URLSearchParams(window.location.search).get('lang');
+    if (fromUrl === 'es' || fromUrl === 'en') { await setLanguage(fromUrl, true); return; }
+  }
   const saved = Platform.OS === 'web'
     ? (() => { try { return window.localStorage.getItem(KEY); } catch { return null; } })()
     : await SecureStore.getItemAsync(KEY);
