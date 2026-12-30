@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BudoDesk · La app para escuelas de artes marciales</title>
-<meta name="description" content="BudoDesk organiza tu dojo: horario y reservas, pase de lista, alumnos y familias, membresías y cobros, grados y exámenes, avisos y reportes.">
+<title>BudoDesk · La app para escuelas de artes marciales, gimnasios y estudios</title>
+<meta name="description" content="BudoDesk organiza tu escuela de artes marciales, gimnasio o estudio de yoga: horario y reservas, pase de lista, alumnos y familias, membresías y cobros, grados y exámenes, avisos y reportes.">
 <link rel="icon" href="/img/favicon.png">
-<meta property="og:title" content="BudoDesk · La app para escuelas de artes marciales">
-<meta property="og:description" content="Clases, alumnos y cobros de tu dojo en un solo lugar.">
+<meta property="og:title" content="BudoDesk · La app para escuelas de artes marciales, gimnasios y estudios">
+<meta property="og:description" content="Clases, alumnos y cobros de tu escuela en un solo lugar.">
 <meta property="og:image" content="https://budodesk.com/img/emblem.png">
 <style>
 @font-face { font-family: "Zen Kaku"; src: url(/fonts/zen-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
@@ -63,7 +63,7 @@ nav a.plain { color: var(--sumi); text-decoration: none; font-weight: 500; }
 nav a.plain:hover { color: var(--obi); }
 @media (max-width: 640px) { nav a.plain { display: none; } }
 
-/* Portada: el titular a la izquierda, la semana del dojo a la derecha */
+/* Portada: el titular a la izquierda, la semana de clases a la derecha */
 .hero { padding: 40px 0 88px; }
 .hero .wrap { display: grid; grid-template-columns: 1fr 1.08fr; gap: 56px; align-items: center; }
 .hero h1 { font-size: clamp(38px, 4.8vw, 60px); line-height: 1.08; max-width: 15ch; }
@@ -185,10 +185,10 @@ footer a { color: var(--sumi-2); }
   <section class="hero" aria-labelledby="titulo">
     <div class="wrap">
       <div>
-        <h1 id="titulo">Tu dojo en orden, para que el tatami sea lo importante.</h1>
-        <p class="lead">BudoDesk es la app para escuelas de artes marciales. Tus alumnos reservan sus clases y ven su progreso; tú pasas lista, cobras las mensualidades y sabes cómo va el dojo.</p>
+        <h1 id="titulo">Tu escuela en orden, para que la clase sea lo importante.</h1>
+        <p class="lead">BudoDesk es la app para escuelas de artes marciales, gimnasios, estudios de yoga y cualquier lugar que dé clases. Tus alumnos reservan sus clases y ven su progreso; tú pasas lista, cobras las mensualidades y sabes cómo va tu escuela.</p>
         <div class="ctas">
-          <a class="btn btn-primary" href="https://login.budodesk.com/signup">Registra tu dojo</a>
+          <a class="btn btn-primary" href="https://login.budodesk.com/signup">Registra tu escuela</a>
           <a class="btn btn-ghost" href="https://login.budodesk.com/login">Ya tengo cuenta</a>
         </div>
         <p class="note">Empiezas con una prueba gratis con todas las funciones.</p>
@@ -200,16 +200,16 @@ footer a { color: var(--sumi-2); }
           <div class="day"><div class="day-name">lun</div><div class="day-num">21</div>
             <div class="class"><b>Aikido adultos</b><i>19:00</i><i>12 de 20</i></div></div>
           <div class="day"><div class="day-name">mar</div><div class="day-num">22</div>
-            <div class="class kids"><b>Aikido infantil</b><i>17:00</i><i>8 de 15</i></div></div>
+            <div class="class kids"><b>Yoga</b><i>08:00</i><i>9 de 12</i></div></div>
           <div class="day"><div class="day-name">mié</div><div class="day-num">23</div>
-            <div class="class"><b>Aikido adultos</b><i>19:00</i><i>14 de 20</i></div></div>
+            <div class="class"><b>Funcional</b><i>19:00</i><i>14 de 20</i></div></div>
           <div class="day"><div class="day-name">jue</div><div class="day-num">24</div>
-            <div class="class kids"><b>Aikido infantil</b><i>17:00</i><i>6 de 15</i></div></div>
+            <div class="class kids"><b>Karate infantil</b><i>17:00</i><i>6 de 15</i></div></div>
           <div class="day"><div class="day-name">vie</div><div class="day-num">25</div>
             <div class="closed"><div class="stamp">Navidad<small>sin clases</small></div></div></div>
         </div>
         <div class="roll">
-          <div class="roll-head"><span><b>Pase de lista</b> · Aikido adultos, miércoles</span><span>3 de 4 llegaron</span></div>
+          <div class="roll-head"><span><b>Pase de lista</b> · Funcional, miércoles</span><span>3 de 4 llegaron</span></div>
           <div class="people">
             <span class="person here"><em>AL</em>Ana L.</span>
             <span class="person here"><em>JM</em>Jorge M.</span>
@@ -224,11 +224,11 @@ footer a { color: var(--sumi-2); }
 
   <section class="rule" aria-labelledby="quien">
     <div class="wrap">
-      <div class="section-head"><h2 id="quien">Una sola app para todo el dojo</h2></div>
+      <div class="section-head"><h2 id="quien">Una sola app para toda la escuela</h2></div>
       <div class="roles">
-        <div><h3>Quien dirige el dojo</h3><p>Ve alumnos, pagos pendientes y asistencia en un vistazo. Define membresías, horarios, sedes y quién puede hacer qué: administración, recepción o instructores.</p></div>
+        <div><h3>Quien dirige la escuela</h3><p>Ve alumnos, pagos pendientes y asistencia en un vistazo. Define membresías, horarios, sedes y quién puede hacer qué: administración, recepción o instructores.</p></div>
         <div><h3>Quien da la clase</h3><p>Ve quién reservó, pasa lista desde el teléfono y registra exámenes y grados sin papeles de por medio.</p></div>
-        <div><h3>Alumnos y familias</h3><p>Reservan clases, reciben avisos, pagan en línea si el dojo lo activa y siguen su progreso. Madres, padres y tutores manejan las cuentas de sus hijos.</p></div>
+        <div><h3>Alumnos y familias</h3><p>Reservan clases, reciben avisos, pagan en línea si la escuela lo activa y siguen su progreso. Madres, padres y tutores manejan las cuentas de sus hijos.</p></div>
       </div>
     </div>
   </section>
@@ -246,19 +246,19 @@ footer a { color: var(--sumi-2); }
         </div>
         <div class="feature">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.5.8 2.6 2.5 3 5.2"/></svg>
-          <div><h3>Alumnos y familias</h3><p>Ficha de cada alumno con contacto, membresía, asistencia y grados. Tutores para menores de edad y alta de alumnos con el código del dojo.</p></div>
+          <div><h3>Alumnos y familias</h3><p>Ficha de cada alumno con contacto, membresía, asistencia y grados. Tutores para menores de edad y alta de alumnos con el código de tu escuela.</p></div>
         </div>
         <div class="feature">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 14.5h4"/></svg>
-          <div><h3>Membresías y cobranza</h3><p>Planes mensuales o por clases, cargos automáticos y registro de pagos. Cobro en línea con Mercado Pago o PayPal, con la cuenta del propio dojo.</p></div>
+          <div><h3>Membresías y cobranza</h3><p>Planes mensuales o por clases, cargos automáticos y registro de pagos. Cobro en línea con Mercado Pago o PayPal, con la cuenta de tu propia escuela.</p></div>
         </div>
         <div class="feature">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5"/></svg>
-          <div><h3>Grados y exámenes</h3><p>Grados por disciplina, kyu y dan o el sistema de tu escuela, con historial y exámenes. Si tu escuela no maneja grados, se apagan.</p></div>
+          <div><h3>Grados y exámenes</h3><p>Para artes marciales: grados por disciplina, kyu y dan o el sistema de tu escuela, con historial y exámenes. Si das yoga, gimnasio u otras clases sin grados, se apagan y no estorban.</p></div>
         </div>
         <div class="feature">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg>
-          <div><h3>Avisos y notificaciones</h3><p>Publica avisos para tu dojo y llegan como notificación al teléfono: clases canceladas, pagos, exámenes y más.</p></div>
+          <div><h3>Avisos y notificaciones</h3><p>Publica avisos para tu escuela y llegan como notificación al teléfono: clases canceladas, pagos, exámenes y más.</p></div>
         </div>
         <div class="feature">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21.5 20h-19"/></svg>
@@ -272,13 +272,13 @@ footer a { color: var(--sumi-2); }
     <div class="wrap">
       <div class="section-head">
         <h2 id="datos">Los datos de tus alumnos, bien cuidados</h2>
-        <p class="lead">Un dojo guarda datos personales, muchas veces de menores. BudoDesk viene preparado para eso.</p>
+        <p class="lead">Una escuela guarda datos personales, muchas veces de menores. BudoDesk viene preparado para eso.</p>
       </div>
       <div class="care-grid">
-        <div><h3>Aviso de privacidad</h3><p>Plantillas para México, la Unión Europea y Estados Unidos que completas con los datos de tu dojo. Los alumnos lo aceptan al entrar, y los tutores en nombre de sus hijos.</p></div>
-        <div><h3>Cada quien ve lo suyo</h3><p>Permisos por rol: alumno, instructor, recepción, administración y dueño. Cada dojo está separado de los demás.</p></div>
+        <div><h3>Aviso de privacidad</h3><p>Plantillas para México, la Unión Europea y Estados Unidos que completas con los datos de tu escuela. Los alumnos lo aceptan al entrar, y los tutores en nombre de sus hijos.</p></div>
+        <div><h3>Cada quien ve lo suyo</h3><p>Permisos por rol: alumno, instructor, recepción, administración y dueño. Cada escuela está separada de las demás.</p></div>
         <div><h3>Sesiones que se cierran</h3><p>Las sesiones vencen por tiempo o por inactividad. En una computadora compartida basta con no marcar "Mantener la sesión iniciada".</p></div>
-        <div><h3>Respaldos automáticos</h3><p>Copias de seguridad automáticas del dojo, con la opción de guardar otra copia fuera del servidor.</p></div>
+        <div><h3>Respaldos automáticos</h3><p>Copias de seguridad automáticas, con la opción de guardar otra copia fuera del servidor.</p></div>
       </div>
     </div>
   </section>
@@ -287,7 +287,7 @@ footer a { color: var(--sumi-2); }
     <div class="wrap">
       <div class="section-head">
         <h2 id="planes-t">Planes</h2>
-        <p class="lead">Estamos definiendo los precios. Si te interesa, registra tu dojo y prueba todo sin costo mientras tanto.</p>
+        <p class="lead">Estamos definiendo los precios. Si te interesa, registra tu escuela y prueba todo sin costo mientras tanto.</p>
       </div>
       <div class="plans">
         <div class="plan">
@@ -316,7 +316,7 @@ footer a { color: var(--sumi-2); }
       </div>
       <div class="trial">
         <p><strong>Prueba gratis con todo lo del plan Pro.</strong> Si después cambias a Básico, no se borra nada.</p>
-        <a class="btn btn-primary" href="https://login.budodesk.com/signup">Registra tu dojo</a>
+        <a class="btn btn-primary" href="https://login.budodesk.com/signup">Registra tu escuela</a>
       </div>
     </div>
   </section>
@@ -325,9 +325,9 @@ footer a { color: var(--sumi-2); }
     <div class="wrap">
       <div class="section-head"><h2 id="empezar">Cómo empezar</h2></div>
       <ol class="steps">
-        <li><h3>Registra tu dojo</h3><p>Llenas un formulario corto con el nombre de tu dojo y la dirección que quieres.</p></li>
-        <li><h3>Recibe tu dirección</h3><p>Revisamos el registro y te llega un correo para entrar a tu dojo en <code>tudojo.budodesk.com</code>.</p></li>
-        <li><h3>Invita a tus alumnos</h3><p>Agregas tus clases y membresías, y tus alumnos se registran con el código del dojo.</p></li>
+        <li><h3>Registra tu escuela</h3><p>Llenas un formulario corto con el nombre de tu escuela y la dirección que quieres.</p></li>
+        <li><h3>Recibe tu dirección</h3><p>Revisamos el registro y te llega un correo para entrar a tu escuela en <code>tuescuela.budodesk.com</code>.</p></li>
+        <li><h3>Invita a tus alumnos</h3><p>Agregas tus clases y membresías, y tus alumnos se registran con el código de tu escuela.</p></li>
       </ol>
     </div>
   </section>
@@ -336,7 +336,7 @@ footer a { color: var(--sumi-2); }
     <div class="wrap">
       <div>
         <h2 id="cierre">¿Ya tienes cuenta?</h2>
-        <p class="lead" style="margin-top:10px">Entra a tu dojo desde su dirección o desde aquí.</p>
+        <p class="lead" style="margin-top:10px">Entra a tu escuela desde su dirección o desde aquí.</p>
       </div>
       <a class="btn btn-ghost" href="https://login.budodesk.com/login">Entrar a BudoDesk</a>
     </div>
