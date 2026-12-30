@@ -82,7 +82,7 @@ async function notify(a, { reminder = false } = {}) {
   const s = await getSettings();
   const admins = await superadmins();
   const emails = s.alerts_emails.length ? s.alerts_emails : admins.map((x) => x.email).filter(Boolean);
-  const url = new URL(a.url || '/platform?tab=monitoring', env.APP_BASE_URL).toString();
+  const url = require('../../utils/urls').generalUrl(a.url || '/platform?tab=monitoring');
   const title = reminder ? `Sigue pendiente: ${a.title}` : a.title;
   const errors = [];
   let delivered = 0;

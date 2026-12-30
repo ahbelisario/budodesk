@@ -54,8 +54,14 @@ async function mailContext(userId, dojoId) {
       WHERE u.id = :u`, { u: userId, dojoId: dojoId ?? null });
 }
 
-const link = (path, token, slug) =>
-  `${env.APP_BASE_URL}${path}?token=${encodeURIComponent(token)}${slug ? `&dojo=${encodeURIComponent(slug)}` : ''}`;
+/** Enlace con token: en el subdominio del dojo si hay dojo; si no, en la entrada general (login.budodesk.com) */
+const link = (path, token, slug) => {
+  const { dojoUrl, generalUrl } = require('../../utils/urls');
+  const u = new URL(slug ? dojoUrl(slug, path) : generalUrl(path));
+  u.searchParams.set('token', token);
+  if (slug) u.searchParams.set('dojo', slug); // la app también lo toma de aquí
+  return u.toString();
+};
 
 // Las reglas (largo, mayúscula, número, símbolo…) se configuran en Plataforma → Seguridad
 const validatePassword = (pw) => assertPassword(pw);
@@ -213,7 +219,7 @@ async function resetPassword(token, newPassword, { consents, ip } = {}) {
   });
   const c = await mailContext(uid, null);
   await sendMail('password_changed', {
-    to: c.email, lang: c.lang, vars: { name: c.first_name, dojo: c.dojo, color: c.color, url: `${env.APP_BASE_URL}/` },
+    to: c.email, lang: c.lang, vars: { name: c.first_name, dojo: c.dojo, color: c.color, url: c.slug ? require('../../utils/urls').dojoUrl(c.slug) : require('../../utils/urls').generalUrl() },
   });
   return { user_id: uid };
 }

@@ -43,7 +43,7 @@ function links(t) {
   const { dojoUrl } = require('../signup/signup.service');
   return {
     dojo: dojoUrl(t.dojo_slug, `/support/${t.id}`),
-    platform: new URL(`/platform?tab=support&ticket=${t.id}`, env.APP_BASE_URL).toString(),
+    platform: require('../../utils/urls').generalUrl(`/platform?tab=support&ticket=${t.id}`),
   };
 }
 

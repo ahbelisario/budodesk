@@ -20,7 +20,7 @@ export function usePublicDojo(slugOverride?: string | null) {
       .catch((e) => {
         if (!alive) return;
         setDojo(null);
-        // Subdominio que no es de ningún dojo: a budodesk.com/signup (no aplica a ?dojo= ni a local)
+        // Subdominio que no es de ningún dojo: a login.budodesk.com/signup (no aplica a ?dojo= ni a local)
         if (e instanceof ApiError && e.status === 404 && !slugOverride && slug === slugFromHost()) redirectUnknownDojo(slug);
       });
     return () => { alive = false; };

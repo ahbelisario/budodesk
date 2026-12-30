@@ -257,9 +257,9 @@ ese servicio te avisa por su cuenta.
 
 ## Registro de dojos nuevos (prueba gratis)
 
-Cualquier dojo puede pedir su cuenta en `https://budodesk.com/signup` (también
-aparece como «¿Tienes un dojo?» en la pantalla de entrada cuando no hay un dojo
-en la dirección).
+Cualquier dojo puede pedir su cuenta en `https://login.budodesk.com/signup`
+(también aparece como «¿Tienes un dojo?» en la pantalla de entrada cuando no hay
+un dojo en la dirección, y como «Registra tu dojo» en `budodesk.com`).
 
 1. La solicitud queda **pendiente**. A quien se registra le llega «recibimos tu
    solicitud» y al superadmin un aviso con el enlace al panel.
@@ -283,6 +283,21 @@ por omisión).
 - **DNS y certificado:** cada dojo usa su subdominio, así que se necesitan un
   registro comodín `*.budodesk.com` y un certificado que lo cubra. nginx ya
   acepta cualquier nombre (`server_name _`).
+
+## Dominios: presentación, entrada general y dojos
+
+| Dirección | Qué muestra |
+|---|---|
+| `budodesk.com`, `www.budodesk.com` | Página de presentación (HTML estático en `nginx/landing/`). Cualquier otra ruta (`/login`, `/signup`, `/set-password`…) redirige a la misma ruta en `login.budodesk.com`. `/api` sigue respondiendo. |
+| `login.budodesk.com` | Entrada general: entrar sin dojo, elegir dojo, registrar dojo, plataforma del superadmin, avisos legales de BudoDesk. Los correos sin dojo (plataforma, soporte, monitoreo) enlazan aquí. |
+| `<dojo>.budodesk.com` | Cada dojo, como siempre. |
+
+`login` (como `www`, `app`, `api`…) está reservado: ningún dojo puede pedirlo.
+
+En Cloudflare, el túnel debe mandar `budodesk.com`, `www.budodesk.com` y
+`*.budodesk.com` (que incluye `login`) al mismo servidor y puerto. Para cambiar
+los textos de la página de presentación, edita `nginx/landing/index.html` y
+vuelve a desplegar.
 - **Correo de contacto:** los avisos de fin de prueba y el aviso de solo
   lectura dicen a quién escribir para contratar. Lo pide `./deploy.sh config`
   (`SUPPORT_EMAIL=contacto@budodesk.com` en el `.env`). Si falta, los correos usan el del

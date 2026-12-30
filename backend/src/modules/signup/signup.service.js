@@ -25,24 +25,10 @@ const BRAND = { dojo: 'BudoDesk', color: '#B91C1C' };
 const fmtDate = (ymd, lang) => new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'es-MX',
   { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${ymd}T00:00:00Z`));
 
-/** URL del dojo: su subdominio si la app vive en un dominio real; en local, ?dojo= */
-function dojoUrl(slug, path = '/') {
-  const base = new URL(env.APP_BASE_URL);
-  const host = base.hostname;
-  const local = host === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(host) || !host.includes('.');
-  if (local) {
-    const u = new URL(path, base);
-    u.searchParams.set('dojo', slug);
-    return u.toString();
-  }
-  const labels = host.split('.');
-  // seikoukan.budodesk.com → nuevo.budodesk.com · budodesk.com → nuevo.budodesk.com
-  const parent = labels.length >= 3 ? labels.slice(1).join('.') : host;
-  return new URL(path, `${base.protocol}//${slug}.${parent}${base.port ? `:${base.port}` : ''}`).toString();
-}
+const { dojoUrl, generalUrl } = require('../../utils/urls');
 
-/** Dirección pública del formulario de registro (para el correo de los superadmins) */
-const platformUrl = (path) => new URL(path, env.APP_BASE_URL).toString();
+/** Dirección pública del formulario de registro (para el correo de los superadmins): login.budodesk.com */
+const platformUrl = (path) => generalUrl(path);
 
 async function platformSettings(executor = pool) {
   const s = await one(executor, 'SELECT signup_enabled, trial_days FROM platform_settings WHERE id = 1');

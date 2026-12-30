@@ -9,8 +9,12 @@ import { SessionProvider, useSession } from '@/session/SessionProvider';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { loadSavedLanguage, useLanguage } from '@/i18n';
 import { registerServiceWorker } from '@/push/webPush';
+import { redirectApexToGeneral } from '@/config';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// budodesk.com es la página de presentación: la app va en login.budodesk.com
+redirectApexToGeneral();
 
 /** El acento del tema es el color del dojo activo */
 function ThemedApp() {
