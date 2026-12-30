@@ -7,6 +7,13 @@ Formato: `MAYOR.MENOR.PARCHE`.
 
 Cada versión se crea con `./release.sh` y queda marcada en git como `vX.Y.Z`.
 
+## [1.1.6] - 2026-12-29
+
+- Página de presentación: cambia aviso de privacidad por finanzas del mes
+- Página de presentación: beneficios de gestión en lugar de seguridad técnica
+- Página de presentación: no solo artes marciales
+- budodesk.com: página de presentación; la entrada general pasa a login.budodesk.com
+
 ## [1.1.5] - 2026-12-25
 
 - Días sin clases: feriados, vacaciones y cierres del dojo
