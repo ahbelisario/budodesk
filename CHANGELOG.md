@@ -7,6 +7,10 @@ Formato: `MAYOR.MENOR.PARCHE`.
 
 Cada versión se crea con `./release.sh` y queda marcada en git como `vX.Y.Z`.
 
+## [1.1.7] - 2026-12-29
+
+- Página de presentación en inglés (budodesk.com/en) con enlaces a la app en su idioma
+
 ## [1.1.6] - 2026-12-29
 
 - Página de presentación: cambia aviso de privacidad por finanzas del mes
